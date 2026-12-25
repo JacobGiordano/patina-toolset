@@ -1,0 +1,9 @@
+# Tools that build the website:
+#   uv venv out/site-venv && uv pip install --python out/site-venv -r wiki/requirements.txt
+#   out/site-venv/bin/mkdocs serve
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+pymdown-extensions==13.1.2
+Markdown==3.11.4
+Pygments==2.21.0
+mdx-truly-sane-lists==1.3

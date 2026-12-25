@@ -1,3 +1,5 @@
+<p align="right"><b>Patina is free. Please support it:</b> <a href="https://ko-fi.com/kim20913944">Ko-fi</a> · <a href="https://www.patreon.com/c/sparkles1/membership">Patreon</a></p>
+
 # Patina
 
 Patina makes game-ready PBR textures from short text recipes. It is built for AI coding agents (Claude Code, Codex, Cursor and others):
@@ -139,8 +141,8 @@ All of them, with their options: [docs/cli.md](docs/cli.md).
 
 ## Documentation
 
-New here? The [handbook](wiki/Home.md) goes step by step, with pictures: installing, the page in the browser, your first recipe, remaking an old
-texture, meshes and exporting. The pages below are the full reference.
+New here? The [handbook](https://kim2091.github.io/patina-toolset/) goes step by step, with pictures: installing, the page in the browser, your first
+recipe, remaking an old texture, meshes and exporting. The pages below are the full reference.
 
 | | |
 |---|---|
@@ -159,6 +161,16 @@ texture, meshes and exporting. The pages below are the full reference.
 | [docs/diagnostics.md](docs/diagnostics.md) | Every error and warning, and what to do about it |
 | [docs/mesh.md](docs/mesh.md), [asset-library.md](docs/asset-library.md), [asset-ops.md](docs/asset-ops.md), [mesh-uv.md](docs/mesh-uv.md), [mesh-bake.md](docs/mesh-bake.md), [asset-export.md](docs/asset-export.md) | Props with their mesh |
 | [docs/internals.md](docs/internals.md) | How Patina works inside |
+
+## Please support Patina
+
+Patina is free, and it took a great many hours to make. If it saves you time, or you simply like it, please help keep it going. Every bit
+truly helps:
+
+- **[Ko-fi](https://ko-fi.com/kim20913944)** for a one-time gift
+- **[Patreon](https://www.patreon.com/c/sparkles1/membership)** for monthly support
+
+No money to spare? A star on GitHub, or showing somebody what you made with it, helps too. Thank you!
 
 ## Taking part
 

@@ -1,0 +1,160 @@
+# The website, https://kim2091.github.io/patina-toolset/ (MkDocs with the Material theme). How to build it: wiki/requirements.txt
+site_name: Patina
+site_description: Patina makes game textures and detailed meshes from short text recipes, for RTX Remix and any other engine
+site_url: https://kim2091.github.io/patina-toolset/
+repo_url: https://github.com/Kim2091/patina-toolset
+repo_name: Kim2091/patina-toolset
+edit_uri: edit/main/
+copyright: Patina by Kim2091 (Sparkles), under the Apache License 2.0
+
+# The handbook. The reference pages in docs/ and patina/ are added at their repository paths by wiki/gen/hooks.py.
+docs_dir: wiki
+site_dir: out/site
+exclude_docs: |
+  gen/
+  overrides/
+  requirements.txt
+hooks:
+  - wiki/gen/hooks.py
+watch:
+  - docs
+
+# with --strict every warning stops the build: broken links, missing headings, pages that are not in the nav
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+theme:
+  name: material
+  custom_dir: wiki/overrides      # the request for support
+  font: false
+  icon:
+    logo: material/texture-box
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+
+extra_css:
+  - stylesheets/patina.css
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/Kim2091/patina-toolset
+      name: GitHub
+    - icon: material/download
+      link: https://github.com/Kim2091/patina-toolset/releases
+      name: Releases
+    - icon: simple/kofi
+      link: https://ko-fi.com/kim20913944
+      name: Support Patina on Ko-fi
+    - icon: simple/patreon
+      link: https://www.patreon.com/c/sparkles1/membership
+      name: Support Patina on Patreon
+    - icon: material/web
+      link: https://www.kim2091.art/
+      name: Website of Kim2091
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - mdx_truly_sane_lists:
+      nested_indent: 2
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Installation: Installation.md
+      - Quick start: Quick-Start.md
+      - The Patina page: The-Patina-Page.md
+      - Working with an AI agent: Working-with-an-AI-Agent.md
+  - Materials:
+      - Showcase: Showcase.md
+      - Recipe basics: Recipe-Basics.md
+      - Layers and wear: Layers-and-Wear.md
+      - Remaking a texture: Remaking-a-Texture.md
+      - Included materials: Included-Materials.md
+  - Meshes:
+      - Detailed meshes: Detailed-Meshes.md
+      - Models and props: Models-and-Props.md
+  - Export and help:
+      - Exporting: Exporting.md
+      - Troubleshooting: Troubleshooting.md
+      - Questions and answers: FAQ.md
+  - Reference:
+      - Everyday commands: Command-Reference.md
+      - All commands: docs/cli.md
+      - Every tool, with pictures: docs/nodes.md
+      - The recipe language: docs/language.md
+      - Errors and warnings: docs/diagnostics.md
+      - Materials:
+          - Cookbook: docs/cookbook.md
+          - From a reference to a material: docs/authoring.md
+          - Preview sheets: docs/preview.md
+          - The live page: docs/gui.md
+          - Export: docs/export.md
+          - MCP server: docs/mcp.md
+      - Meshes and props:
+          - Shapes: docs/shapes.md
+          - Fences, nets and gratings: docs/models.md
+          - Props: docs/mesh.md
+          - Prop library: docs/asset-library.md
+          - Prop building steps: docs/asset-ops.md
+          - UV layout: docs/mesh-uv.md
+          - Baking: docs/mesh-bake.md
+          - Prop export: docs/asset-export.md
+      - Guides for agents:
+          - Textures on one page: patina/guide.md
+          - Layers: patina/guide_layers.md
+          - Materials: patina/guide_materials.md
+          - Checks: patina/guide_checks.md
+          - Props: patina/guide_mesh.md
+          - Shapes: patina/guide_shape.md
+      - Taking part:
+          - Contributing: CONTRIBUTING.md
+          - Adding a tool: docs/CONTRIBUTING-NODES.md
+          - How Patina works inside: docs/internals.md

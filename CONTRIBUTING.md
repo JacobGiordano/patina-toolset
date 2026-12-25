@@ -30,7 +30,7 @@ many materials. When one texture needs a trick, look for the general tool behind
 ## Every change
 
 - Its documentation changes with it. Generated pages: `python -m patina.docs_gen` (tools), `python -m patina.core.diagnostics > docs/diagnostics.md` (messages).
-- The handbook in `wiki/` too, when a step or a button it describes changes. `python scripts/wiki_export.py` checks its links and pictures; with a folder
-  behind it, it writes the pages for GitHub's wiki.
+- The handbook in `wiki/` too, when a step or a button it describes changes. It is the website, with the pages of `docs/`; a new page gets a line in
+  `mkdocs.yml`. `wiki/requirements.txt` says how to build it, and `mkdocs build --strict` checks every link.
 - Materials keep looking the same, unless that is the point of the change. `tests/test_presets.py` checks it to the pixel.
 - `uvx ruff check --select F patina tests scripts` is clean.

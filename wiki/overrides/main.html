@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{# narrow screens have no row of tabs: there the request for support is a line above the page #}
+{% block announce %}<div class="support-line">{% include "partials/support.html" %}</div>{% endblock %}

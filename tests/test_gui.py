@@ -319,8 +319,13 @@ def test_the_page_is_complete():
     ids = set(re.findall(r'id="([\w-]+)"', html)) | {"hints"}
     assert not {i for i in re.findall(r"""\$\(["'`]#([\w-]+)(?![\w$-])""", js)} - ids
     assert not {i for i in re.findall(r'(?:for|aria-controls|aria-labelledby)="([\w-]+)"', html)} - ids
+    support = [f'<a href="{to}" target="_blank" rel="noopener noreferrer"' for to in ("https://ko-fi.com/kim20913944", "https://www.patreon.com/c/sparkles1/membership")]
+    assert all(html.count(a) == 1 for a in support), "the two links that ask for support"
     for f in web.iterdir():
-        assert not re.search(r"https?://(?!www\.w3\.org)", f.read_text(encoding="utf-8")), f"{f.name}: the page works without the internet"
+        text = f.read_text(encoding="utf-8")
+        for a in support:
+            text = text.replace(a, "")                       # links load nothing until somebody clicks them
+        assert not re.search(r"https?://(?!www\.w3\.org)", text), f"{f.name}: the page works without the internet"
 
 
 def test_command(tmp_path, capsys):

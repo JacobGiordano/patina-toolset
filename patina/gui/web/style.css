@@ -165,6 +165,10 @@ dialog form > label { display: grid; gap: 5px; color: var(--dim); } dialog label
 @container (max-width: 760px) { .word { display: none !important; } #with-original::before, #with-before::before { content: "Compare with\00a0"; } }
 @container (max-width: 700px) { .light > label { display: none; } }
 @container (max-width: 480px) { .set button { padding: 4px 8px; } #pad { width: 52px; height: 52px; } .top .pick { padding-left: 0; font-size: 0; gap: 0; } .pick select { font-size: 13px; } }
+#support { display: flex; align-items: center; gap: 6px; margin: 0; padding-left: 10px; border-left: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+#support a { color: var(--you); border: 1px solid #6b5a2e; border-radius: 14px; padding: 3px 11px; text-decoration: none; font-weight: 600; }
+#support a:hover { background: var(--you); border-color: var(--you); color: #1c1605; }
+@media (max-width: 1150px) { #support span { display: none; } }
 @media (max-width: 860px) {
   main { grid-template: "stage" minmax(260px, 1fr) "below" auto "aside" minmax(180px, 36%) / 1fr; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
