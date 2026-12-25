@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # patina Blender worker. Runs inside Blender and imports bpy, so this folder is GPL-3.0
-# (see LICENSE here); the rest of patina is MIT and talks to this process only over the socket protocol in
-# docs/internals.md section 5. Nothing in this folder is imported by the MIT side.
+# (see LICENSE here); the rest of patina is Apache-2.0 and talks to this process only over the socket protocol in
+# docs/internals.md section 5. Nothing in this folder is imported by the Apache-2.0 side.
 #
 # Launch (patina/mesh/client.py does this):
 #   blender --background --factory-startup --python-exit-code 1 --python worker.py -- \

@@ -328,7 +328,7 @@ blender --background --factory-startup --python-exit-code 1 --python worker.py -
   replaced without an error.
 - **Version pin**: the worker exits with code 3 unless Blender is 5.2.x; `--allow-blender-version`
   overrides (E412 otherwise). The full version string is part of every mesh cache key.
-- **Client** (`patina/mesh/client.py`, MIT): `Worker()` is a cold worker for one CLI call
+- **Client** (`patina/mesh/client.py`, Apache-2.0): `Worker()` is a cold worker for one CLI call
   (`with Worker() as w: ...`); `warm_worker()` is one shared worker for long-lived processes such as the MCP
   server, closed at exit. Blender is found through `$PATINA_BLENDER`, else `toolchain/blender/blender` in
   the repo or a parent folder (a worktree finds the main repo's toolchain).

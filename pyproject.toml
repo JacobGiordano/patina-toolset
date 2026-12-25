@@ -3,8 +3,8 @@ name = "patina"
 version = "1.0.0"
 description = "Game-ready PBR textures and props from short text recipes, made for AI agents"
 readme = "README.md"
-license = "MIT AND GPL-3.0-or-later"
-license-files = ["LICENSE", "patina/mesh/blender_worker/LICENSE"]
+license = "Apache-2.0 AND MIT AND GPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "patina/mesh/blender_worker/LICENSE"]
 authors = [{ name = "Kim2091" }]
 keywords = ["pbr", "texture", "material", "procedural", "gamedev", "wgpu", "rtx-remix", "mcp"]
 classifiers = [

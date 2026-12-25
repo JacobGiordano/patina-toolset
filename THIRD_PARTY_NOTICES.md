@@ -1,0 +1,36 @@
+# Third-party notices
+
+Patina is under the Apache License 2.0 (`LICENSE`). These parts come from others, or have a licence of their own.
+
+## Shape formulas by Inigo Quilez (MIT)
+
+The signed distance formulas for polygons, stars, ellipses and rhombuses follow Inigo Quilez, https://iquilezles.org/articles/distfunctions2d/.
+Used in `patina/tex/wgsl/shape/shape.wgsl`, `patina/tex/wgsl/lib/pattern.wgsl`, `patina/tex/wgsl/pattern/scatter.wgsl` and their Python
+counterparts in `patina/tex/reference/`.
+
+```
+The MIT License
+Copyright © Inigo Quilez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## Blender worker (GPL-3.0-or-later)
+
+The scripts in `patina/mesh/blender_worker/` run inside Blender and use its Python interface. They are Patina's own work under the GPL 3.0 or
+later; see `patina/mesh/blender_worker/LICENSE`. Patina talks to them as a separate program.
+
+## Downloaded separately
+
+Blender, bc7enc_rdo and the Python packages in `pyproject.toml` are not part of this repository. They come from their own projects and keep
+their own licences.

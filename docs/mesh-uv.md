@@ -7,7 +7,7 @@ Blender build -> frozen mesh (.npz) -> xatlas pack (uv, xref, tri_island) -> wgp
   -> position, normal_ws, part_id, material_id, island_id, coverage (fields for the texture recipe)
 ```
 
-Everything here runs in the main venv (MIT side). The Blender worker (GPL, `patina/mesh/blender_worker/`)
+Everything here runs in the main venv (the Apache-2.0 side). The Blender worker (GPL, `patina/mesh/blender_worker/`)
 only produces the frozen mesh.
 
 ```python
@@ -49,7 +49,7 @@ is reused at every render size; `layout.density_at(size)` is the nominal texels 
 (the `Ctx.texel_density` of internals 4.1).
 
 - **xatlas** is the `xatlas` package 0.0.11 from PyPI (Python bindings by Markus Worchel around
-  Jonathan Young's xatlas), MIT licence for both, so it fits the MIT main package. Wheels exist up to
+  Jonathan Young's xatlas), MIT licence for both, so it fits the Apache-2.0 main package. Wheels exist up to
   CPython 3.13, the project's pinned Python.
 - **Boundaries.** Before xatlas sees the mesh, triangles are split into face groups: two triangles stay
   together only if they share an edge by vertex index (split vertices already differ across a sharp edge),

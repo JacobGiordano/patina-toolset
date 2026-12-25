@@ -1,4 +1,4 @@
-"""Client for the Blender worker (internals 5), on the MIT side: it never imports bpy.
+"""Client for the Blender worker (internals 5), on the Apache-2.0 side: it never imports bpy.
 
     with Worker() as w:                      # cold: the CLI starts one worker per call
         resp = w.call("version")

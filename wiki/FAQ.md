@@ -10,7 +10,7 @@ No. A recipe is a text file and all commands work by hand. Start with [Recipe ba
 
 ### May I sell what I make? May I use it in a mod?
 
-Patina and the recipes in it are under the [MIT licence](../LICENSE), and what you make with it is yours. One part is different: the scripts that run inside Blender are under the GPL 3.0. Blender and the DDS compressor you may download keep their own licences.
+Patina and the recipes in it are under the [Apache License 2.0](../LICENSE). What you make with it is yours, and your textures and meshes need no notice. If you pass on Patina itself, or parts of it, include the [NOTICE](../NOTICE) file. One part is different: the scripts that run inside Blender are under the GPL 3.0. Blender and the DDS compressor you may download keep their own licences.
 
 That says nothing about other people's material. If you remake a game's texture or a photo, the rights to the original, and the game's mod rules, still apply.
 

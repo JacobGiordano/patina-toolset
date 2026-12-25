@@ -166,6 +166,8 @@ Bug reports, new tools and new materials are welcome: [CONTRIBUTING.md](CONTRIBU
 
 ## Licence
 
-Patina and the recipes in it are under the [MIT licence](LICENSE). What you make with it is yours. The scripts that run inside Blender
+Patina and the recipes in it are under the [Apache License 2.0](LICENSE). Whoever passes Patina on, whole or in part, must include the
+[NOTICE](NOTICE) file, as section 4(d) of the licence says. What you make with it is yours: textures and meshes need no notice. The scripts that run inside Blender
 (`patina/mesh/blender_worker/`) are under the [GPL 3.0](patina/mesh/blender_worker/LICENSE), because they use Blender's Python interface; Patina
-talks to them as a separate program. Blender and bc7enc_rdo are downloaded from their own projects and keep their own licences.
+talks to them as a separate program. Blender and bc7enc_rdo are downloaded from their own projects and keep their own licences;
+see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
