@@ -1,0 +1,19 @@
+{
+  "covered_texels": 138566,
+  "islands": 6,
+  "maps_sha256": {
+    "coverage": "9dc7aa58b5cbcacd00c00e8c0f155fc6f155a27c87c299f1469b602e37130cfb",
+    "island_id": "4cf6ea2ea64f62f03fe19fe75e1f30fca12ef1900f88a60b7fbce9e31cde36a1",
+    "material_id": "88f21336d0bb33c76b8455075402644189a7d88173cb13864ffa332f7020796f",
+    "normal_ws": "0db4aaf22286229bcbd40fef5fb0b62ac0980aa1e3b2f400d17b23b4f1155a4f",
+    "part_id": "88f21336d0bb33c76b8455075402644189a7d88173cb13864ffa332f7020796f",
+    "position": "f5c887cd76c0a4e07ad26b021cb6c0333ee2a5637216d0c266b7ad1e6264d3e1",
+    "triangle_id": "0a75910947c1c053cec89d6cdf2341dc7b99dd380ea78ed5d3ba8689849fec06"
+  },
+  "overlap_texels": 0,
+  "packed_mesh_sha256": "26583e69011372bd01a60afef83b191e1462234621ce0a7f6a96b4f05edc1dcb",
+  "padding": 4,
+  "resolution": 512,
+  "sample": "cylinder",
+  "texel_density": 516.69873046875
+}

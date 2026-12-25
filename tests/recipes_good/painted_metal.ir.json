@@ -1,0 +1,1210 @@
+{
+  "patina_ir": 1,
+  "kind": "material",
+  "seed": 42,
+  "wrap": true,
+  "nodes": [
+    {
+      "id": "n0",
+      "type": "tiles",
+      "version": 1,
+      "params": {
+        "count": [
+          2,
+          2
+        ],
+        "gap": 0.006,
+        "bevel": 0.012,
+        "seed": 0
+      },
+      "inputs": {},
+      "src": [
+        7,
+        11,
+        7,
+        54
+      ]
+    },
+    {
+      "id": "n1",
+      "type": "aniso_noise",
+      "version": 1,
+      "params": {
+        "scale": [
+          3.0,
+          200.0
+        ],
+        "seed": 1
+      },
+      "inputs": {},
+      "src": [
+        8,
+        11,
+        8,
+        46
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "fbm",
+      "version": 1,
+      "params": {
+        "scale": 3,
+        "octaves": 6,
+        "gain": 0.5,
+        "mode": "fbm",
+        "seed": 2
+      },
+      "inputs": {},
+      "src": [
+        9,
+        11,
+        9,
+        42
+      ]
+    },
+    {
+      "id": "n3",
+      "type": "warp",
+      "version": 1,
+      "params": {
+        "amount": 0.03,
+        "seed": 7
+      },
+      "inputs": {
+        "x": "n2.out"
+      },
+      "src": [
+        9,
+        11,
+        9,
+        68
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "worley",
+      "version": 1,
+      "params": {
+        "scale": 28,
+        "jitter": 1.0,
+        "metric": "euclid",
+        "seed": 3
+      },
+      "inputs": {},
+      "src": [
+        10,
+        11,
+        10,
+        35
+      ]
+    },
+    {
+      "id": "n5",
+      "type": "const_color",
+      "version": 1,
+      "params": {
+        "value": [
+          0.2746773064136505,
+          0.28744083642959595,
+          0.3049873113632202
+        ]
+      },
+      "inputs": {},
+      "src": [
+        13,
+        17,
+        13,
+        26
+      ]
+    },
+    {
+      "id": "n6",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.28
+      },
+      "inputs": {},
+      "src": [
+        15,
+        17,
+        15,
+        21
+      ]
+    },
+    {
+      "id": "n7",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.15
+      },
+      "inputs": {},
+      "src": [
+        15,
+        24,
+        15,
+        28
+      ]
+    },
+    {
+      "id": "n8",
+      "type": "mul",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n7.out",
+        "b": "n1.out"
+      },
+      "src": [
+        15,
+        24,
+        15,
+        38
+      ]
+    },
+    {
+      "id": "n9",
+      "type": "add",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n6.out",
+        "b": "n8.out"
+      },
+      "src": [
+        15,
+        17,
+        15,
+        38
+      ]
+    },
+    {
+      "id": "n10",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 1.0
+      },
+      "inputs": {},
+      "src": [
+        14,
+        17,
+        14,
+        20
+      ]
+    },
+    {
+      "id": "n11",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.02
+      },
+      "inputs": {},
+      "src": [
+        16,
+        33,
+        16,
+        37
+      ]
+    },
+    {
+      "id": "n12",
+      "type": "mul",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n11.out",
+        "b": "n1.out"
+      },
+      "src": [
+        16,
+        33,
+        16,
+        47
+      ]
+    },
+    {
+      "id": "n13",
+      "type": "add",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n0.height",
+        "b": "n12.out"
+      },
+      "src": [
+        16,
+        17,
+        16,
+        47
+      ]
+    },
+    {
+      "id": "n14",
+      "type": "surface",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "albedo": "n5.out",
+        "roughness": "n9.out",
+        "metallic": "n10.out",
+        "height": "n13.out"
+      },
+      "src": [
+        12,
+        9,
+        17,
+        2
+      ]
+    },
+    {
+      "id": "n15",
+      "type": "const_color",
+      "version": 1,
+      "params": {
+        "value": [
+          0.028426039963960648,
+          0.109461709856987,
+          0.0423114113509655
+        ]
+      },
+      "inputs": {},
+      "src": [
+        19,
+        21,
+        19,
+        30
+      ]
+    },
+    {
+      "id": "n16",
+      "type": "const_color",
+      "version": 1,
+      "params": {
+        "value": [
+          0.04666508734226227,
+          0.16202937066555023,
+          0.06480326503515244
+        ]
+      },
+      "inputs": {},
+      "src": [
+        19,
+        32,
+        19,
+        41
+      ]
+    },
+    {
+      "id": "n17",
+      "type": "fbm",
+      "version": 1,
+      "params": {
+        "scale": 2,
+        "octaves": 4,
+        "gain": 0.5,
+        "mode": "fbm",
+        "seed": 4
+      },
+      "inputs": {},
+      "src": [
+        19,
+        43,
+        19,
+        74
+      ]
+    },
+    {
+      "id": "n18",
+      "type": "mix",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n15.out",
+        "b": "n16.out",
+        "mask": "n17.out"
+      },
+      "src": [
+        19,
+        17,
+        19,
+        75
+      ]
+    },
+    {
+      "id": "n19",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.42
+      },
+      "inputs": {},
+      "src": [
+        21,
+        17,
+        21,
+        21
+      ]
+    },
+    {
+      "id": "n20",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.1
+      },
+      "inputs": {},
+      "src": [
+        21,
+        24,
+        21,
+        28
+      ]
+    },
+    {
+      "id": "n21",
+      "type": "mul",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n20.out",
+        "b": "n3.out"
+      },
+      "src": [
+        21,
+        24,
+        21,
+        37
+      ]
+    },
+    {
+      "id": "n22",
+      "type": "add",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n19.out",
+        "b": "n21.out"
+      },
+      "src": [
+        21,
+        17,
+        21,
+        37
+      ]
+    },
+    {
+      "id": "n23",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.0
+      },
+      "inputs": {},
+      "src": [
+        20,
+        17,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "n24",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.9
+      },
+      "inputs": {},
+      "src": [
+        22,
+        17,
+        22,
+        20
+      ]
+    },
+    {
+      "id": "n25",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.1
+      },
+      "inputs": {},
+      "src": [
+        22,
+        23,
+        22,
+        26
+      ]
+    },
+    {
+      "id": "n26",
+      "type": "fbm",
+      "version": 1,
+      "params": {
+        "scale": 64,
+        "octaves": 2,
+        "gain": 0.5,
+        "mode": "fbm",
+        "seed": 5
+      },
+      "inputs": {},
+      "src": [
+        22,
+        29,
+        22,
+        61
+      ]
+    },
+    {
+      "id": "n27",
+      "type": "mul",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n25.out",
+        "b": "n26.out"
+      },
+      "src": [
+        22,
+        23,
+        22,
+        61
+      ]
+    },
+    {
+      "id": "n28",
+      "type": "add",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n24.out",
+        "b": "n27.out"
+      },
+      "src": [
+        22,
+        17,
+        22,
+        61
+      ]
+    },
+    {
+      "id": "n29",
+      "type": "surface",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "albedo": "n18.out",
+        "roughness": "n22.out",
+        "metallic": "n23.out",
+        "height": "n28.out"
+      },
+      "src": [
+        18,
+        9,
+        23,
+        2
+      ]
+    },
+    {
+      "id": "n30",
+      "type": "const_color",
+      "version": 1,
+      "params": {
+        "value": [
+          0.04373503103852272,
+          0.012286487966775894,
+          0.005181516520678997
+        ]
+      },
+      "inputs": {},
+      "src": [
+        25,
+        21,
+        25,
+        30
+      ]
+    },
+    {
+      "id": "n31",
+      "type": "const_color",
+      "version": 1,
+      "params": {
+        "value": [
+          0.46207699179649353,
+          0.13013647496700287,
+          0.012286487966775894
+        ]
+      },
+      "inputs": {},
+      "src": [
+        25,
+        32,
+        25,
+        41
+      ]
+    },
+    {
+      "id": "n32",
+      "type": "fbm",
+      "version": 1,
+      "params": {
+        "scale": 12,
+        "octaves": 5,
+        "gain": 0.5,
+        "mode": "fbm",
+        "seed": 6
+      },
+      "inputs": {},
+      "src": [
+        25,
+        43,
+        25,
+        75
+      ]
+    },
+    {
+      "id": "n33",
+      "type": "mix",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n30.out",
+        "b": "n31.out",
+        "mask": "n32.out"
+      },
+      "src": [
+        25,
+        17,
+        25,
+        76
+      ]
+    },
+    {
+      "id": "n34",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.88
+      },
+      "inputs": {},
+      "src": [
+        27,
+        17,
+        27,
+        21
+      ]
+    },
+    {
+      "id": "n35",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.0
+      },
+      "inputs": {},
+      "src": [
+        26,
+        17,
+        26,
+        20
+      ]
+    },
+    {
+      "id": "n36",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 1.0
+      },
+      "inputs": {},
+      "src": [
+        28,
+        17,
+        28,
+        18
+      ]
+    },
+    {
+      "id": "n37",
+      "type": "sub",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n36.out",
+        "b": "n4.f1"
+      },
+      "src": [
+        28,
+        17,
+        28,
+        28
+      ]
+    },
+    {
+      "id": "n38",
+      "type": "surface",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "albedo": "n33.out",
+        "roughness": "n34.out",
+        "metallic": "n35.out",
+        "height": "n37.out"
+      },
+      "src": [
+        24,
+        8,
+        29,
+        2
+      ]
+    },
+    {
+      "id": "n39",
+      "type": "const_color",
+      "version": 1,
+      "params": {
+        "value": [
+          0.024157632142305374,
+          0.017641954123973846,
+          0.011612244881689548
+        ]
+      },
+      "inputs": {},
+      "src": [
+        30,
+        23,
+        30,
+        32
+      ]
+    },
+    {
+      "id": "n40",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.95
+      },
+      "inputs": {},
+      "src": [
+        30,
+        44,
+        30,
+        48
+      ]
+    },
+    {
+      "id": "n41",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.0
+      },
+      "inputs": {},
+      "src": [
+        30,
+        59,
+        30,
+        62
+      ]
+    },
+    {
+      "id": "n42",
+      "type": "surface",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "albedo": "n39.out",
+        "roughness": "n40.out",
+        "metallic": "n41.out"
+      },
+      "src": [
+        30,
+        8,
+        30,
+        63
+      ]
+    },
+    {
+      "id": "n43",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 1.0
+      },
+      "inputs": {},
+      "src": [
+        39,
+        36,
+        39,
+        37
+      ]
+    },
+    {
+      "id": "n44",
+      "type": "below",
+      "version": 1,
+      "params": {
+        "channel": "height"
+      },
+      "inputs": {
+        "stack": "n14.out"
+      },
+      "src": [
+        32,
+        23,
+        32,
+        35
+      ]
+    },
+    {
+      "id": "n45",
+      "type": "edge_wear_node",
+      "version": 1,
+      "params": {
+        "radius": 0.006,
+        "amount": 0.55
+      },
+      "inputs": {
+        "x": "n44.out",
+        "breakup": "n3.out"
+      },
+      "src": [
+        32,
+        13,
+        32,
+        79
+      ],
+      "via": [
+        5,
+        12,
+        5,
+        76
+      ]
+    },
+    {
+      "id": "n46",
+      "type": "sub",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n43.out",
+        "b": "n45.out"
+      },
+      "src": [
+        39,
+        36,
+        39,
+        44
+      ]
+    },
+    {
+      "id": "n47",
+      "type": "layer",
+      "version": 1,
+      "params": {
+        "name": "paint",
+        "height": {
+          "mode": "add",
+          "thickness": 0.08
+        },
+        "opacity": 1.0
+      },
+      "inputs": {
+        "below": "n14.out",
+        "surface": "n29.out",
+        "mask": "n46.out"
+      },
+      "src": [
+        39,
+        9,
+        39,
+        73
+      ]
+    },
+    {
+      "id": "n48",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 1.0
+      },
+      "inputs": {},
+      "src": [
+        33,
+        14,
+        33,
+        15
+      ]
+    },
+    {
+      "id": "n49",
+      "type": "sub",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n48.out",
+        "b": "n47.mask"
+      },
+      "src": [
+        33,
+        14,
+        33,
+        34
+      ]
+    },
+    {
+      "id": "n50",
+      "type": "blur",
+      "version": 1,
+      "params": {
+        "sigma": 0.008
+      },
+      "inputs": {
+        "x": "n49.out"
+      },
+      "src": [
+        33,
+        13,
+        33,
+        47
+      ]
+    },
+    {
+      "id": "n51",
+      "type": "levels",
+      "version": 1,
+      "params": {
+        "in_lo": 0.05,
+        "in_hi": 0.4,
+        "gamma": 1.0,
+        "out_lo": 0.0,
+        "out_hi": 1.0
+      },
+      "inputs": {
+        "x": "n50.out"
+      },
+      "src": [
+        33,
+        13,
+        33,
+        65
+      ]
+    },
+    {
+      "id": "n52",
+      "type": "levels",
+      "version": 1,
+      "params": {
+        "in_lo": 0.35,
+        "in_hi": 0.6,
+        "gamma": 1.0,
+        "out_lo": 0.0,
+        "out_hi": 1.0
+      },
+      "inputs": {
+        "x": "n3.out"
+      },
+      "src": [
+        40,
+        46,
+        40,
+        70
+      ]
+    },
+    {
+      "id": "n53",
+      "type": "mul",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n51.out",
+        "b": "n52.out"
+      },
+      "src": [
+        40,
+        34,
+        40,
+        70
+      ]
+    },
+    {
+      "id": "n54",
+      "type": "layer",
+      "version": 1,
+      "params": {
+        "name": "rust",
+        "height": {
+          "mode": "subtract",
+          "depth": 0.2
+        },
+        "opacity": 1.0
+      },
+      "inputs": {
+        "below": "n47.stack",
+        "surface": "n38.out",
+        "mask": "n53.out"
+      },
+      "src": [
+        40,
+        9,
+        40,
+        100
+      ]
+    },
+    {
+      "id": "n55",
+      "type": "waves",
+      "version": 1,
+      "params": {
+        "freq": [
+          0,
+          18
+        ],
+        "shape": "sine",
+        "phase": 0.0
+      },
+      "inputs": {},
+      "src": [
+        41,
+        41,
+        41,
+        74
+      ]
+    },
+    {
+      "id": "n56",
+      "type": "surface",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "height": "n55.out"
+      },
+      "src": [
+        41,
+        26,
+        41,
+        75
+      ]
+    },
+    {
+      "id": "n57",
+      "type": "fbm",
+      "version": 1,
+      "params": {
+        "scale": 2,
+        "octaves": 3,
+        "gain": 0.5,
+        "mode": "fbm",
+        "seed": 9
+      },
+      "inputs": {},
+      "src": [
+        42,
+        20,
+        42,
+        51
+      ]
+    },
+    {
+      "id": "n58",
+      "type": "levels",
+      "version": 1,
+      "params": {
+        "in_lo": 0.55,
+        "in_hi": 0.7,
+        "gamma": 1.0,
+        "out_lo": 0.0,
+        "out_hi": 1.0
+      },
+      "inputs": {
+        "x": "n57.out"
+      },
+      "src": [
+        42,
+        20,
+        42,
+        69
+      ]
+    },
+    {
+      "id": "n59",
+      "type": "layer",
+      "version": 1,
+      "params": {
+        "name": "ripples",
+        "height": {
+          "mode": "subtract",
+          "depth": 0.05
+        },
+        "opacity": 1.0
+      },
+      "inputs": {
+        "below": "n54.stack",
+        "surface": "n56.out",
+        "mask": "n58.out"
+      },
+      "src": [
+        41,
+        9,
+        42,
+        99
+      ]
+    },
+    {
+      "id": "n60",
+      "type": "below",
+      "version": 1,
+      "params": {
+        "channel": "height"
+      },
+      "inputs": {
+        "stack": "n59.stack"
+      },
+      "src": [
+        43,
+        41,
+        43,
+        53
+      ]
+    },
+    {
+      "id": "n61",
+      "type": "cavity",
+      "version": 1,
+      "params": {
+        "radius": 0.02
+      },
+      "inputs": {
+        "x": "n60.out"
+      },
+      "src": [
+        43,
+        34,
+        43,
+        67
+      ]
+    },
+    {
+      "id": "n62",
+      "type": "levels",
+      "version": 1,
+      "params": {
+        "in_lo": 0.3,
+        "in_hi": 0.8,
+        "gamma": 1.0,
+        "out_lo": 0.0,
+        "out_hi": 1.0
+      },
+      "inputs": {
+        "x": "n61.out"
+      },
+      "src": [
+        43,
+        34,
+        43,
+        84
+      ]
+    },
+    {
+      "id": "n63",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.8
+      },
+      "inputs": {},
+      "src": [
+        43,
+        87,
+        43,
+        90
+      ]
+    },
+    {
+      "id": "n64",
+      "type": "mul",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n62.out",
+        "b": "n63.out"
+      },
+      "src": [
+        43,
+        34,
+        43,
+        90
+      ]
+    },
+    {
+      "id": "n65",
+      "type": "layer",
+      "version": 1,
+      "params": {
+        "name": "dirt",
+        "height": {
+          "mode": "add",
+          "thickness": 0.01
+        },
+        "opacity": 1.0
+      },
+      "inputs": {
+        "below": "n59.stack",
+        "surface": "n42.out",
+        "mask": "n64.out"
+      },
+      "src": [
+        43,
+        9,
+        44,
+        42
+      ]
+    },
+    {
+      "id": "n66",
+      "type": "material",
+      "version": 1,
+      "params": {
+        "relief": 0.012,
+        "wrap": true,
+        "ao_radius": 0.05
+      },
+      "inputs": {
+        "stack": "n65.stack"
+      },
+      "src": [
+        35,
+        1,
+        46,
+        2
+      ]
+    }
+  ],
+  "outputs": {
+    "albedo": "n66.albedo",
+    "roughness": "n66.roughness",
+    "metallic": "n66.metallic",
+    "height": "n66.height",
+    "normal": "n66.normal",
+    "ao": "n66.ao",
+    "emissive": "n66.emissive",
+    "opacity": "n66.opacity"
+  },
+  "names": {
+    "panels": "n0",
+    "brushed": "n1.out",
+    "grunge": "n3.out",
+    "pits": "n4",
+    "steel": "n14.out",
+    "paint": "n29.out",
+    "rust": "n38.out",
+    "dirt": "n42.out",
+    "worn@paint": "n45.out",
+    "rust_seed@rust": "n51.out"
+  }
+}

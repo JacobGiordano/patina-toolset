@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E205",
+    "span": [
+      1,
+      14,
+      1,
+      21
+    ],
+    "message": "fbm(): mode has no choice \"ridge\"",
+    "hint": "did you mean \"ridged\"? choices: \"fbm\", \"ridged\", \"billow\", \"turbulence\""
+  },
+  {
+    "code": "E204",
+    "span": [
+      2,
+      19,
+      2,
+      20
+    ],
+    "message": "worley(): metric takes a name in quotes, got a number",
+    "hint": "choices: \"euclid\", \"manhattan\", \"chebyshev\""
+  }
+]

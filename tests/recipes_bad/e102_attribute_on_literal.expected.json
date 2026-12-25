@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E102",
+    "span": [
+      2,
+      5,
+      2,
+      17
+    ],
+    "message": "attribute access on a list or tuple is not allowed",
+    "hint": "attributes are for named outputs (x.height) and method chains (x.levels(...))"
+  }
+]

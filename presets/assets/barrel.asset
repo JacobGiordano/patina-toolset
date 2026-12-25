@@ -1,0 +1,144 @@
+# barrel.asset: a 55-gallon (208 l) steel oil drum in faded blue enamel (library recipe).
+# 0.588 m across the chimes, 0.851 m tall; two swaged rolling hoops, rolled chimes top and bottom, a top
+# head recessed 13 mm below the chime with a 2-inch and a 3/4-inch bung cap. Units are metres, +Z up.
+#
+# Wear story (every mask from 3D noise, the world position or the mesh maps):
+#   paint      blue enamel, sun-faded and chalky on the upper half and the top head
+#   rolling    the hoop crests and the chimes are rubbed to bare steel from rolling and dragging
+#   rust       grows from the bare steel on the hoops and chimes, from water standing on the top head
+#              (a ring along the inner chime and around the bungs) and from the bottom 8 cm
+#   streaks    rust runs down from the top chime and from each hoop (world -Z), thin and broken
+#   scuffs     fine scratches, a few deeper ones through to the steel
+#   grime      dirt along the bottom, in the hoop creases and under the top chime
+seed = 5
+r    = 0.286                      # body radius
+H    = 0.851                      # overall height
+zh1, zh2 = 0.283, 0.567           # rolling hoops
+z_head = 0.838                    # top head, recessed below the chime
+
+# a swaged rolling hoop is 12 mm out and 36 mm tall: (r, z-18 mm) (r+4, z-11) (r+11, z-4) (r+12, z)
+# (r+11, z+4) (r+4, z+11) (r, z+18), plus a support ring 4 mm beyond each end so the long body faces keep
+# level normals (smooth shading). Written out below: lists cannot be joined with +.
+# ---- geometry ---------------------------------------------------------------------------------------
+profile = [(0, 0.010), (0.270, 0.010), (0.276, 0.006), (0.280, 0.001), (0.284, 0.0), (0.291, 0.0),
+           (0.294, 0.004), (0.295, 0.010), (0.294, 0.016), (0.290, 0.021), (0.286, 0.025),
+           (0.286, 0.261), (0.286, 0.265), (0.290, 0.272), (0.297, 0.279), (0.298, 0.283),
+           (0.297, 0.287), (0.290, 0.294), (0.286, 0.301), (0.286, 0.305),
+           (0.286, 0.545), (0.286, 0.549), (0.290, 0.556), (0.297, 0.563), (0.298, 0.567),
+           (0.297, 0.571), (0.290, 0.578), (0.286, 0.585), (0.286, 0.589),
+           (0.286, 0.826), (0.290, 0.830), (0.294, 0.835), (0.295, 0.841), (0.294, 0.847), (0.291, 0.851),
+           (0.284, 0.851), (0.281, 0.848), (0.279, 0.843), (0.276, 0.840), (0.270, 0.838), (0, 0.838)]
+drum = lathe(polyline(profile), segments=64, material="paint")
+
+bung_big   = cylinder(radius=0.034, height=0.006, segments=24, bevel=0.0015, bevel_segments=1,
+                      material="paint").at(0.185, 0, z_head - 0.001)
+cap_big    = cylinder(radius=0.026, height=0.007, segments=6, bevel=0.001, bevel_segments=1,
+                      material="steel").at(0.185, 0, z_head + 0.004)
+bung_small = cylinder(radius=0.020, height=0.005, segments=20, bevel=0.0012, bevel_segments=1,
+                      material="paint").at(-0.200, 0, z_head - 0.001)
+cap_small  = cylinder(radius=0.013, height=0.006, segments=6, bevel=0.001, bevel_segments=1,
+                      material="steel").at(-0.200, 0, z_head + 0.003)
+
+prop = mesh(
+    parts=[drum, bung_big, cap_big, bung_small, cap_small],
+    uv=atlas(resolution=2048, padding=8),
+    bake=["ao", "edge_convex", "edge_concave"],
+    edge_angle=30, ao_distance=0.15, edge_max=0.05,
+)
+
+# ---- mesh-space helpers ---------------------------------------------------------------------------
+P   = split_vec3(prop.position)
+N   = split_vec3(prop.normal_ws)
+rad = pow(P.x * P.x + P.y * P.y, 0.5)               # distance from the drum axis
+up  = N.z.smoothstep(0.6, 0.9)
+side = 1 - abs(N.z).smoothstep(0.3, 0.7)
+
+def nz(scale, seed, octaves=5, gain=0.5, lo=0.3, hi=0.7):
+    return fbm3d(prop.position, scale=scale, octaves=octaves, gain=gain, seed=seed).levels(lo, hi)
+
+column = vec3(P.x, P.y, P.z * 0)                    # constant down a vertical line: per-streak values
+def col(scale, seed):
+    return fbm3d(column, scale=scale, octaves=3, seed=seed).levels(0.3, 0.7)
+
+# ---- paint: faded and chalky towards the top ------------------------------------------------------
+paint = triplanar("tiles/drum_paint.pat", prop.position, prop.normal_ws, scale=0.5)
+coat  = nz(2.5, 11, octaves=4)
+mott  = nz(9, 12, octaves=4)
+enamel = surface(albedo=paint.albedo * (0.9 + 0.16 * coat + 0.06 * mott), roughness=paint.roughness,
+                 metallic=0.0, height=paint.height)
+fade_m = clamp(P.z.smoothstep(0.15, 0.85) * 0.5 + up * 0.15 + (nz(3, 13, octaves=4) - 0.5) * 0.4, 0, 1)
+chalky = surface(albedo=mix(paint.albedo, "#6c7a88", 0.4) * (0.95 + 0.1 * mott), roughness=0.7)
+
+# ---- rolling wear: hoop crests and chime rims rubbed to steel --------------------------------------
+rolled = (rad - r).smoothstep(0.0065, 0.0105) * (1 - up)                  # hoop crests, outer chimes
+edge   = prop.edge_convex.levels(0.0, 0.005).invert()
+grain  = nz(80, 21, octaves=4, gain=0.65)
+runs   = nz(6, 22, octaves=4).smoothstep(0.3, 0.7)
+knocks = worley3d(prop.position, scale=40, seed=23)                        # a few knocks in the open
+dings  = knocks.f1.levels(0.0, 0.2).invert() * knocks.id.smoothstep(0.95, 0.97)
+wear_f = rolled * (0.45 + 0.55 * runs) + edge * 0.25 * runs + grain * 0.35 + dings * 0.5
+bare_m   = wear_f.smoothstep(0.58, 0.62)
+primer_m = wear_f.smoothstep(0.52, 0.56)
+steel  = triplanar("tiles/bare_steel.pat", prop.position, prop.normal_ws, scale=0.25)
+rustt  = triplanar("tiles/rust.pat", prop.position, prop.normal_ws, scale=0.3)
+rust_on_bare = (nz(12, 24, octaves=4) + rolled * 0.2).smoothstep(0.45, 0.65)
+
+# ---- rust from water: bottom band, the top head's puddle ring and the bungs --------------------------
+low    = 1 - P.z.smoothstep(0.01, 0.13)
+head   = up * P.z.smoothstep(0.83, 0.835)                              # the top head
+d_big  = pow((P.x - 0.185) * (P.x - 0.185) + P.y * P.y, 0.5)
+d_sml  = pow((P.x + 0.200) * (P.x + 0.200) + P.y * P.y, 0.5)
+around = max(1 - d_big.smoothstep(0.034, 0.06), 1 - d_sml.smoothstep(0.02, 0.04))
+puddle = head * (rad.smoothstep(0.235, 0.278) * 0.8 + around * 0.7 + nz(5, 25, octaves=4) * 0.35)
+creep  = fbm3d(vec3(P.x, P.y, P.z * 0.35), scale=14, octaves=5, gain=0.6, seed=26).levels(0.3, 0.7)
+low_r  = 1 - (P.z - 0.12 * creep + 0.04).smoothstep(0.0, 0.09)       # ragged, creeping upper edge
+water_f = low_r * (0.6 + 0.5 * nz(10, 27, octaves=5, gain=0.6)) + puddle + (grain - 0.5) * 0.35
+water_rust_m = water_f.smoothstep(0.7, 0.85)
+stain_m      = water_f.smoothstep(0.45, 0.7)                          # brown tide-mark halo
+
+# ---- rust runs: thin streaks down from the top chime and from each hoop -----------------------------
+lines = fbm3d(vec3(P.x, P.y, P.z * 0.03), scale=110, octaves=3, gain=0.55, seed=31).smoothstep(0.5, 0.68) \
+        * 0.8 + fbm3d(vec3(P.x, P.y, P.z * 0.05), scale=35, octaves=3, seed=35).smoothstep(0.52, 0.72) * 0.5
+L     = 0.03 + 0.22 * col(30, 32)                                     # each streak its own length
+live  = col(18, 33).smoothstep(0.35, 0.6)                             # and not every line runs
+def run(zs):
+    d = zs - P.z
+    return d.smoothstep(0.0, 0.004) * (1 - clamp(d / L, 0, 1))
+streak_m = max(max(run(0.826), run(zh2 - 0.020)), run(zh1 - 0.020)) * lines * live * side
+runoff = surface(albedo=mix("#5a3a26", "#74482a", nz(30, 34, octaves=3)), roughness=0.72)
+
+# ---- weathering: rain-washed vertical streaks over the whole side, lighter and darker ---------------
+wash  = fbm3d(vec3(P.x, P.y, P.z * 0.08), scale=45, octaves=4, gain=0.6, seed=36).levels(0.3, 0.7)
+wash_dark  = wash.smoothstep(0.6, 0.85) * side * (0.5 + 0.5 * col(6, 37))
+wash_light = (1 - wash).smoothstep(0.65, 0.9) * side * P.z.smoothstep(0.2, 0.7)
+# ---- scratches and grime ------------------------------------------------------------------------------
+scr  = split(triplanar("tiles/scratch_masks.pat", prop.position, prop.normal_ws, scale=0.5).albedo)
+scuff = surface(albedo=mix(paint.albedo, "#7d8a98", 0.35), roughness=0.5)
+occl  = (1 - prop.ao).levels(0.1, 0.5)
+crev  = prop.edge_concave.levels(0.0, 0.01).invert()
+dgrain = nz(50, 41, octaves=5, gain=0.8)
+grime_m = (occl * 0.6 + crev * 0.4 + low * 0.5 + (nz(8, 42, octaves=4) - 0.5) * 0.5
+           + (dgrain - 0.5) * 0.4).smoothstep(0.35, 0.75)
+grime  = surface(albedo=mix("#2d2a25", "#433c33", nz(20, 43, octaves=3)), roughness=0.85)
+dust_m = (up * (0.15 + nz(4, 44, octaves=4) * 0.6) + crev * 0.4 * up + (dgrain - 0.5) * 0.4).smoothstep(0.45, 0.85)
+dust   = surface(albedo=mix("#8c8272", "#a09682", nz(20, 45, octaves=3)), roughness=0.92)
+
+material(
+    base=enamel,
+    layers=[
+        layer("chalky", chalky, mask=fade_m.smoothstep(0.3, 0.9) * 0.7),
+        layer("wash_dark", surface(albedo=mix(paint.albedo, "#2a2a28", 0.45), roughness=0.62), mask=wash_dark * 0.5),
+        layer("wash_light", surface(albedo=mix(paint.albedo, "#7d8896", 0.35), roughness=0.66), mask=wash_light * 0.4),
+        layer("scuffs", scuff, mask=scr.r * 0.55 + scr.b * 0.3),
+        layer("stain", surface(albedo="#4a3324", roughness=0.75), mask=stain_m * 0.6),
+        layer("primer", surface(albedo="#4d3a33", roughness=0.7), mask=primer_m + scr.g * 0.7,
+              height=subtract(depth=0.00005)),
+        layer("bare", steel, mask=bare_m, height=subtract(depth=0.0001)),
+        layer("rust", rustt, mask=max(bare_m * rust_on_bare, water_rust_m), height=add(thickness=0.0001)),
+        layer("runs", runoff, mask=clamp(streak_m, 0, 1) * 0.6),
+        layer("grime", grime, mask=grime_m * 0.7),
+        layer("dust", dust, mask=dust_m * 0.5, height=add(thickness=0.00004)),
+    ],
+)
+
+export(format="usda+glb", profile="remix:fallout4", textures="dds")

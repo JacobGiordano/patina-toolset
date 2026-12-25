@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E202",
+    "span": [
+      4,
+      20,
+      4,
+      25
+    ],
+    "message": "soft(): unknown parameter 'amout'",
+    "hint": "did you mean 'amount'? signature: soft(x, amount=0.01)"
+  }
+]

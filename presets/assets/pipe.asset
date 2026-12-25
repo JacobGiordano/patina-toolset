@@ -1,0 +1,161 @@
+# pipe.asset: a section of 6-inch steel process pipe with weld-neck flanges and bolted joints (library
+# recipe). The pipe runs along X with its axis on the origin (pivot on the axis, like a pipe-run piece):
+# a 0.95 m spool, a blind flange bolted on the left end, a flange joint with a short stub on the right.
+# Outer diameter 168 mm, flanges 280 mm, 8 bolts per joint on a 240 mm circle. Units are metres, +Z up.
+#
+# Wear story (every mask from 3D noise, the world position or the mesh maps):
+#   paint      brushed-on industrial grey, sun-faded on top, dried and crazed
+#   peeling    the paint lifts in flakes along the underside and near the joints, bare steel under it
+#   rust       heavy at the flange joints (the gasket line, between the flanges, the bolt recesses),
+#              the bolts themselves (unpainted steel) and a drip line along the pipe's underside
+#   streaks    rust runs down the flange faces from the bolts and down the pipe's sides near the joints
+#   grime      dirt on top (dust settles), in the hub fillets and in every recess
+seed = 9
+ro, ri = 0.0842, 0.0770           # pipe outer and bore radius
+fr     = 0.140                    # flange radius
+ft     = 0.025                    # flange thickness
+x0, x1 = -0.55, 0.40              # spool flange faces
+gap    = 0.003                    # gasket
+
+# ---- geometry (every lathe runs along Z, then turns onto X with rotate(0, 90, 0)) --------------------
+spool = lathe(polygon([(ri, 0), (fr - 0.004, 0), (fr, 0.004), (fr, ft - 0.003), (fr - 0.003, ft),
+                       (0.106, ft), (0.100, ft + 0.012), (ro, 0.075), (ro, 0.875), (0.100, 0.950 - ft - 0.012),
+                       (0.106, 0.950 - ft), (fr - 0.003, 0.950 - ft), (fr, 0.950 - ft + 0.003),
+                       (fr, 0.946), (fr - 0.004, 0.950), (ri, 0.950)]),
+              segments=48, material="paint").rotate(0, 90, 0).at(x0, 0, 0)
+stub  = lathe(polygon([(ri, 0), (fr - 0.004, 0), (fr, 0.004), (fr, ft - 0.003), (fr - 0.003, ft),
+                       (0.106, ft), (0.100, ft + 0.012), (ro, 0.075), (ro, 0.25), (ri, 0.25)]),
+              segments=48, material="paint").rotate(0, 90, 0).at(x1 + gap, 0, 0)
+blind = lathe(polyline([(0, 0), (fr - 0.004, 0), (fr, 0.004), (fr, 0.018), (fr - 0.004, 0.022), (0, 0.022)]),
+              segments=48, material="paint").rotate(0, 90, 0).at(x0 - gap - 0.022, 0, 0)
+gaskets = lathe(polygon([(0.070, 0), (0.108, 0), (0.108, gap), (0.070, gap)]), segments=32,
+                material="gasket").rotate(0, 90, 0).at(x1, 0, 0).array(count=2, step=(x0 - gap - x1, 0, 0))
+
+# bolts: hex head on one side, stud through both flanges, hex nut on the other; 8 per joint from two
+# placements (22.5 and 67.5 degrees on the 120 mm bolt circle) mirrored into the four quadrants
+def head(x, y, z):
+    return cylinder(radius=0.0140, height=0.012, segments=6, bevel=0.0012, bevel_segments=1,
+                    material="bolt").rotate(0, 90, 0).at(x, y, z).mirror("yz")
+def stud(x, y, z, length):
+    return cylinder(radius=0.0080, height=length, segments=8, material="bolt") \
+               .rotate(0, 90, 0).at(x, y, z).mirror("yz")
+def nut(x, y, z):
+    return cylinder(radius=0.0145, height=0.014, segments=6, bevel=0.0012, bevel_segments=1,
+                    material="bolt").rotate(30, 90, 0).at(x, y, z).mirror("yz")
+
+ya, za, yb, zb = 0.11087, 0.04592, 0.04592, 0.11087
+xr_h, xr_n = x1 - ft - 0.012, x1 + gap + ft                       # right joint: head, nut
+xl_h, xl_n = x0 - gap - 0.022 - 0.012, x0 + ft                    # left joint (blind flange outside)
+heads_ra = head(xr_h, ya, za)
+heads_rb = head(xr_h, yb, zb)
+studs_ra = stud(xr_h + 0.004, ya, za, 0.088)
+studs_rb = stud(xr_h + 0.004, yb, zb, 0.088)
+nuts_ra  = nut(xr_n, ya, za)
+nuts_rb  = nut(xr_n, yb, zb)
+heads_la = head(xl_h, ya, za)
+heads_lb = head(xl_h, yb, zb)
+studs_la = stud(xl_h + 0.004, ya, za, 0.085)
+studs_lb = stud(xl_h + 0.004, yb, zb, 0.085)
+nuts_la  = nut(xl_n, ya, za)
+nuts_lb  = nut(xl_n, yb, zb)
+
+prop = mesh(
+    parts=[spool, stub, blind, gaskets, heads_ra, heads_rb, studs_ra, studs_rb, nuts_ra, nuts_rb,
+           heads_la, heads_lb, studs_la, studs_lb, nuts_la, nuts_lb],
+    uv=atlas(resolution=2048, padding=8),
+    bake=["ao", "edge_convex", "edge_concave"],
+    edge_angle=30, ao_distance=0.1, edge_max=0.05,
+)
+
+# ---- mesh-space helpers ---------------------------------------------------------------------------
+P    = split_vec3(prop.position)
+N    = split_vec3(prop.normal_ws)
+up   = N.z.smoothstep(0.5, 0.9)
+under = (0 - N.z).smoothstep(0.75, 0.98)                # the underside of the pipe: drip line
+face = abs(N.x).smoothstep(0.7, 0.9)                    # flange faces, bolt ends
+bolts = prop.material_mask("bolt")
+gasket = prop.material_mask("gasket")
+
+def nz(scale, seed, octaves=5, gain=0.5, lo=0.3, hi=0.7):
+    return fbm3d(prop.position, scale=scale, octaves=octaves, gain=gain, seed=seed).levels(lo, hi)
+
+# 1 at the two joints (gasket planes), 0 from 15 cm away
+joint = max(1 - abs(P.x - x1 - gap / 2).smoothstep(0.0, 0.15), 1 - abs(P.x - x0 + gap / 2).smoothstep(0.0, 0.15))
+tight = max(1 - abs(P.x - x1 - gap / 2).smoothstep(0.0, 0.035), 1 - abs(P.x - x0 + gap / 2).smoothstep(0.0, 0.035))
+
+# ---- paint ------------------------------------------------------------------------------------------
+paint = triplanar("tiles/pipe_paint.pat", prop.position, prop.normal_ws, scale=0.5)
+coat  = nz(3, 11, octaves=4)
+mott  = nz(10, 12, octaves=4)
+enamel = surface(albedo=paint.albedo * (0.84 + 0.24 * coat + 0.08 * mott), roughness=paint.roughness + 0.06 * (coat - 0.5),
+                 metallic=0.0, height=paint.height)
+faded  = surface(albedo=mix(paint.albedo, "#8f908a", 0.4), roughness=0.74)
+fade_m = (up * 0.8 + (nz(2.5, 13, octaves=4) - 0.5) * 0.6).smoothstep(0.3, 0.9)
+
+# ---- peeling: flakes lift along the underside and near the joints ------------------------------------
+flake  = worley3d(prop.position, scale=60, jitter=0.9, seed=21)              # 1-2 cm paint flakes
+fgrain = nz(40, 22, octaves=5, gain=0.75)
+lower  = (0 - N.z).smoothstep(0.0, 0.9)                                   # the lower half of the pipe
+peel_f = under * 0.3 + lower * 0.15 + joint * 0.25 + tight * 0.2 + nz(6, 23, octaves=5, gain=0.6) * 0.6 \
+         + flake.id * 0.25 + (fgrain - 0.5) * 0.15 - 0.15
+peel_m   = peel_f.smoothstep(0.66, 0.69) * (1 - bolts) * (1 - gasket)
+lift_m   = (peel_f.smoothstep(0.64, 0.665) - peel_m) * (1 - bolts)           # curled edges: a thin lighter rim
+edge     = prop.edge_convex.levels(0.0, 0.005).invert()
+chip_f   = edge * (0.3 + 0.4 * joint + 0.3 * nz(7, 24, octaves=4)) + fgrain * 0.35
+chip_m   = chip_f.smoothstep(0.62, 0.66) * (1 - bolts)
+
+# ---- rust -----------------------------------------------------------------------------------------------
+rustt  = triplanar("tiles/rust.pat", prop.position, prop.normal_ws, scale=0.3)
+steel  = triplanar("tiles/bare_steel.pat", prop.position, prop.normal_ws, scale=0.25)
+occl   = (1 - prop.ao).levels(0.1, 0.55)
+crev   = prop.edge_concave.levels(0.0, 0.01).invert()
+rgrain = nz(30, 31, octaves=6, gain=0.72)
+# bolts: fully rusted, a little steel showing on the hex corners
+bolt_rust = bolts * (0.75 + 0.35 * nz(20, 32, octaves=4)) * (1 - edge * 0.5)
+# joints: the gasket line, between the flanges, the recesses around bolts
+joint_rust = (tight * 0.6 + (occl + crev) * joint * 0.6 + (rgrain - 0.5) * 0.5 + nz(9, 33, octaves=4) * 0.3) \
+             * (1 - gasket)
+drip_line  = under * (0.6 + 0.6 * nz(14, 34, octaves=5, gain=0.6)) + (rgrain - 0.5) * 0.4
+rust_m = max(max(bolt_rust.smoothstep(0.5, 0.6), joint_rust.smoothstep(0.55, 0.7)),
+             max(drip_line.smoothstep(0.75, 0.9), peel_m * nz(8, 35, octaves=3).smoothstep(0.4, 0.6)))
+
+# ---- rust runs: down the flange faces and the pipe's sides near the joints -----------------------------
+lines = fbm3d(vec3(P.x, P.y, P.z * 0.04), scale=120, octaves=3, gain=0.55, seed=41).smoothstep(0.5, 0.68) * 0.8 \
+        + fbm3d(vec3(P.x, P.y, P.z * 0.06), scale=40, octaves=3, seed=42).smoothstep(0.52, 0.72) * 0.5
+below_bolts = (0.06 - P.z).smoothstep(0.0, 0.08)                             # under the bolt circle's middle
+runs_m = clamp(lines * (face * (0.4 + 0.6 * below_bolts) + joint * (1 - up) * 0.6) * (1 - bolts), 0, 1)
+runoff = surface(albedo=mix("#563623", "#704429", nz(30, 43, octaves=3)), roughness=0.75)
+
+# ---- weathering: rain-washed streaks down the sides, darker towards the underside -------------------
+wash = fbm3d(vec3(P.x, P.y, P.z * 0.1), scale=40, octaves=4, gain=0.6, seed=44).levels(0.3, 0.7)
+wash_m = (wash.smoothstep(0.5, 0.8) * (1 - up) * 0.8 + lower * 0.45 * nz(5, 45, octaves=4)) * (1 - bolts)
+washed = surface(albedo=mix(paint.albedo, "#3d3c37", 0.5), roughness=0.66)
+spots  = worley3d(prop.position, scale=110, seed=46)                          # dried water and dirt specks
+spot_m = spots.f1.levels(0.0, 0.3).invert() * spots.id.smoothstep(0.8, 0.86) * nz(5, 47, octaves=3).smoothstep(0.35, 0.6)
+
+# ---- dirt -------------------------------------------------------------------------------------------------
+dgrain = nz(50, 51, octaves=5, gain=0.8)
+grime_m = (occl * 0.7 + crev * 0.5 + (nz(8, 52, octaves=4) - 0.5) * 0.5 + (dgrain - 0.5) * 0.4).smoothstep(0.35, 0.75)
+grime  = surface(albedo=mix("#2b2925", "#3e3a33", nz(18, 53, octaves=3)), roughness=0.85)
+dust_m = (up * (0.25 + nz(4, 54, octaves=4) * 0.6) + (dgrain - 0.5) * 0.45).smoothstep(0.45, 0.85)
+dust   = surface(albedo=mix("#857c6e", "#9a907f", nz(20, 55, octaves=3)), roughness=0.93)
+rubber = surface(albedo=mix("#25221f", "#302b26", nz(40, 56, octaves=3)), roughness=0.9, metallic=0.0)
+
+material(
+    base=enamel,
+    layers=[
+        layer("faded", faded, mask=fade_m * 0.6),
+        layer("gasket", rubber, mask=gasket),
+        layer("washed", washed, mask=wash_m * 0.7),
+        layer("spots", surface(albedo=mix(paint.albedo, "#a3a49c", 0.4), roughness=0.8), mask=spot_m * 0.6),
+        layer("lift", surface(albedo=mix(paint.albedo, "#9a9b95", 0.5), roughness=0.7), mask=lift_m * 0.7),
+        layer("chips", steel, mask=chip_m, height=subtract(depth=0.0001)),
+        layer("peel", steel, mask=peel_m, height=subtract(depth=0.00015)),
+        layer("rust", rustt, mask=rust_m, height=add(thickness=0.0001)),
+        layer("runs", runoff, mask=runs_m * 0.6),
+        layer("grime", grime, mask=grime_m * 0.7),
+        layer("dust", dust, mask=dust_m * 0.45, height=add(thickness=0.00004)),
+    ],
+)
+
+export(format="usda+glb", profile="remix:fallout4", textures="dds")

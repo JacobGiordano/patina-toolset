@@ -1,0 +1,6 @@
+h = blur(subtract(depth=0.2), 0.01)
+s = surface(albedo="#808080")
+l = layer("a", s)
+x = l.levels(0.1, 0.9)
+material(base=s)
+material(base=s)

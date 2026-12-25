@@ -1,0 +1,35 @@
+[
+  {
+    "code": "E214",
+    "span": [
+      1,
+      10,
+      1,
+      29
+    ],
+    "message": "the height mode subtract(...) only goes in layer(..., height=subtract(...))",
+    "hint": "a height mode is not a field; it can be named (flush = replace(level=0.5, scale=0)) and passed as layer(..., height=flush)"
+  },
+  {
+    "code": "E214",
+    "span": [
+      4,
+      5,
+      4,
+      6
+    ],
+    "message": "layer(...) can only be used in material(layers=[...])",
+    "hint": "put the layer into the layers list of material(...)"
+  },
+  {
+    "code": "E214",
+    "span": [
+      6,
+      1,
+      6,
+      9
+    ],
+    "message": "the recipe has more than one material(...)",
+    "hint": "a recipe makes one material; merge the layers into one material(...) call"
+  }
+]

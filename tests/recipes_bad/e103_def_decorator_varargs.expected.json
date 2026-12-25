@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E103",
+    "span": [
+      1,
+      2,
+      1,
+      7
+    ],
+    "message": "def 'soft' has a decorator",
+    "hint": "only @pixel(units=.., out=\"..\") (worked out for every pixel) and @helper (called by those) are known"
+  },
+  {
+    "code": "E103",
+    "span": [
+      2,
+      11,
+      2,
+      13
+    ],
+    "message": "def 'soft' uses *args or **kwargs",
+    "hint": "list every parameter by name, or pass a list"
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "code": "E215",
+    "span": [
+      7,
+      5,
+      7,
+      16
+    ],
+    "message": "def 'a' calls itself (a -> b -> a)",
+    "hint": "a def cannot call itself; write the steps out",
+    "related": [
+      {
+        "file": "e215_recursive_def.pat",
+        "span": [
+          2,
+          12,
+          2,
+          16
+        ],
+        "message": "inside def 'a'"
+      },
+      {
+        "file": "e215_recursive_def.pat",
+        "span": [
+          5,
+          12,
+          5,
+          16
+        ],
+        "message": "inside def 'b'"
+      }
+    ]
+  }
+]

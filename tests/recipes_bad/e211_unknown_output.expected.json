@@ -1,0 +1,35 @@
+[
+  {
+    "code": "E211",
+    "span": [
+      2,
+      5,
+      2,
+      13
+    ],
+    "message": "tiles() has no output 'hieght'",
+    "hint": "did you mean 'height'? outputs: height, id, edge"
+  },
+  {
+    "code": "E211",
+    "span": [
+      3,
+      5,
+      3,
+      18
+    ],
+    "message": "perlin() has no output 'edge'",
+    "hint": "outputs: out"
+  },
+  {
+    "code": "E211",
+    "span": [
+      4,
+      5,
+      4,
+      17
+    ],
+    "message": "below has no channel 'heigth'",
+    "hint": "did you mean 'height'? channels: height, albedo, roughness, metallic, emissive, opacity, normal, curvature, ao"
+  }
+]

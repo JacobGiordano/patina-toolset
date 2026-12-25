@@ -1,0 +1,395 @@
+{
+  "patina_ir": 1,
+  "kind": "material",
+  "seed": 0,
+  "wrap": true,
+  "nodes": [
+    {
+      "id": "n0",
+      "type": "perlin",
+      "version": 1,
+      "params": {
+        "freq": 8,
+        "seed": 1
+      },
+      "inputs": {},
+      "src": [
+        5,
+        5,
+        5,
+        27
+      ]
+    },
+    {
+      "id": "n1",
+      "type": "fbm",
+      "version": 1,
+      "params": {
+        "scale": 4,
+        "octaves": 6,
+        "gain": 0.5,
+        "mode": "fbm",
+        "seed": 2
+      },
+      "inputs": {},
+      "src": [
+        6,
+        5,
+        6,
+        25
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.28
+      },
+      "inputs": {},
+      "src": [
+        7,
+        10,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "n3",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.15
+      },
+      "inputs": {},
+      "src": [
+        7,
+        17,
+        7,
+        21
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "mul",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n3.out",
+        "b": "n0.out"
+      },
+      "src": [
+        7,
+        17,
+        7,
+        25
+      ]
+    },
+    {
+      "id": "n5",
+      "type": "add",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n2.out",
+        "b": "n4.out"
+      },
+      "src": [
+        7,
+        10,
+        7,
+        25
+      ]
+    },
+    {
+      "id": "n6",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 1.0
+      },
+      "inputs": {},
+      "src": [
+        8,
+        11,
+        8,
+        12
+      ]
+    },
+    {
+      "id": "n7",
+      "type": "sub",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n6.out",
+        "b": "n1.out"
+      },
+      "src": [
+        8,
+        11,
+        8,
+        16
+      ]
+    },
+    {
+      "id": "n8",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.5
+      },
+      "inputs": {},
+      "src": [
+        9,
+        18,
+        9,
+        21
+      ]
+    },
+    {
+      "id": "n9",
+      "type": "add",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n1.out",
+        "b": "n8.out"
+      },
+      "src": [
+        9,
+        14,
+        9,
+        21
+      ]
+    },
+    {
+      "id": "n10",
+      "type": "div",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n0.out",
+        "b": "n9.out"
+      },
+      "src": [
+        9,
+        9,
+        9,
+        22
+      ]
+    },
+    {
+      "id": "n11",
+      "type": "neg",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n0.out"
+      },
+      "src": [
+        10,
+        11,
+        10,
+        13
+      ]
+    },
+    {
+      "id": "n12",
+      "type": "min",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n0.out",
+        "b": "n1.out"
+      },
+      "src": [
+        11,
+        8,
+        11,
+        17
+      ]
+    },
+    {
+      "id": "n13",
+      "type": "max",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n0.out",
+        "b": "n1.out"
+      },
+      "src": [
+        12,
+        10,
+        12,
+        24
+      ]
+    },
+    {
+      "id": "n14",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.1
+      },
+      "inputs": {},
+      "src": [
+        12,
+        20,
+        12,
+        23
+      ]
+    },
+    {
+      "id": "n15",
+      "type": "max",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n13.out",
+        "b": "n14.out"
+      },
+      "src": [
+        12,
+        10,
+        12,
+        24
+      ]
+    },
+    {
+      "id": "n16",
+      "type": "const_color",
+      "version": 1,
+      "params": {
+        "value": [
+          0.028426039963960648,
+          0.109461709856987,
+          0.0423114113509655
+        ]
+      },
+      "inputs": {},
+      "src": [
+        13,
+        10,
+        13,
+        19
+      ]
+    },
+    {
+      "id": "n17",
+      "type": "mul",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n16.out",
+        "b": "n0.out"
+      },
+      "src": [
+        13,
+        10,
+        13,
+        23
+      ]
+    },
+    {
+      "id": "n18",
+      "type": "const_color",
+      "version": 1,
+      "params": {
+        "value": [
+          0.028426039963960648,
+          0.109461709856987,
+          0.0423114113509655
+        ]
+      },
+      "inputs": {},
+      "src": [
+        14,
+        13,
+        14,
+        22
+      ]
+    },
+    {
+      "id": "n19",
+      "type": "const_color",
+      "version": 1,
+      "params": {
+        "value": [
+          0.04666508734226227,
+          0.16202937066555023,
+          0.06480326503515244
+        ]
+      },
+      "inputs": {},
+      "src": [
+        14,
+        24,
+        14,
+        33
+      ]
+    },
+    {
+      "id": "n20",
+      "type": "mix",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n18.out",
+        "b": "n19.out",
+        "mask": "n0.out"
+      },
+      "src": [
+        14,
+        9,
+        14,
+        37
+      ]
+    },
+    {
+      "id": "n21",
+      "type": "const_gray",
+      "version": 1,
+      "params": {
+        "value": 0.8
+      },
+      "inputs": {},
+      "src": [
+        14,
+        41,
+        14,
+        48
+      ]
+    },
+    {
+      "id": "n22",
+      "type": "mul",
+      "version": 1,
+      "params": {},
+      "inputs": {
+        "a": "n20.out",
+        "b": "n21.out"
+      },
+      "src": [
+        14,
+        9,
+        14,
+        49
+      ]
+    }
+  ],
+  "outputs": {},
+  "names": {
+    "n": "n0.out",
+    "m": "n1.out",
+    "lifted": "n5.out",
+    "inverse": "n7.out",
+    "ratio": "n10.out",
+    "negated": "n11.out",
+    "both": "n12.out",
+    "either": "n15.out",
+    "tinted": "n17.out",
+    "shade": "n22.out"
+  }
+}

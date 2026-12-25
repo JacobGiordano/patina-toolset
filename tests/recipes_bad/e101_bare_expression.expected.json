@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E101",
+    "span": [
+      2,
+      1,
+      2,
+      2
+    ],
+    "message": "an expression on its own line does nothing",
+    "hint": "assign it to a name (x = ...) or remove it"
+  },
+  {
+    "code": "E101",
+    "span": [
+      3,
+      1,
+      3,
+      3
+    ],
+    "message": "an expression on its own line does nothing",
+    "hint": "assign it to a name (x = ...) or remove it"
+  }
+]

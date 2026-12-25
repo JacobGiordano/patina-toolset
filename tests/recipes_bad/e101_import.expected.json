@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E101",
+    "span": [
+      2,
+      1,
+      2,
+      20
+    ],
+    "message": "only math and random can be imported",
+    "hint": "every node is there already (patina nodes); numbers for a recipe that need numpy go into a file of their own: use(\"NAME.pat\")"
+  }
+]

@@ -1,0 +1,9 @@
+# ao_scene.asset: the AO golden. A block standing on a slab next to a wall, so every kind of contact
+# occlusion shows: a concave edge, a corner, a gap under an overhang.
+slab = box(size=(0.6, 0.4, 0.04), anchor="bottom_center", material="floor")
+wall = box(size=(0.6, 0.04, 0.3), anchor="bottom_center", material="wall").at(0, 0.18, 0.04)
+block = box(size=(0.16, 0.12, 0.12), anchor="bottom_center", bevel=0.005, segments=2, material="block") \
+            .at(-0.12, 0.08, 0.04)
+shelf = box(size=(0.2, 0.1, 0.02), anchor="bottom_center", material="wall").at(0.15, 0.11, 0.14)
+prop = mesh(parts=[slab, wall, block, shelf], uv=atlas(resolution=256, padding=2), bake=["ao"],
+            ao_distance=0.12, ao_samples=64)

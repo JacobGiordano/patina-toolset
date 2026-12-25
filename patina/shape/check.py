@@ -1,0 +1,290 @@
+"""What is wrong with a shape and hard to see in a picture: holes, faces that are inside out, two faces in the same place, pieces in the air."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from patina.shape import lines as L
+from patina.shape.ground import _closest
+from patina.shape.net import Part, area_of, dot, unit, welded
+from patina.shape.raster import seen
+
+LOOKS = [(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-0.5, 0.35, 1) if (x, y) != (0, 0) or z == 1]
+
+
+@dataclass
+class Finding:
+    kind: str                                            # behind, below, twice, turned, heavy, loose
+    what: str
+    hint: str
+    at: list = field(default_factory=list)               # places, the worst first
+
+
+def _all(parts: list[tuple[str, Part]]):
+    P, N, T, own, k = [], [], [], [], 0
+    for i, (_, p) in enumerate(parts):
+        for n in p.nets:
+            P.append(n.P)
+            N.append(n.N)
+            T.append(n.T + k)
+            own.append(np.full(len(n.T), i))
+            k += len(n.P)
+    return np.concatenate(P), np.concatenate(N), np.concatenate(T), np.concatenate(own)
+
+
+def _where(X) -> str:
+    return "(" + ", ".join(f"{x:.3f}" for x in X) + ")"
+
+
+def _most(X: np.ndarray, size: float) -> np.ndarray:
+    """The middle of the thickest crowd of places."""
+    d = np.linalg.norm(X[None] - X[:: max(1, len(X) // 60)][:, None], axis=2)
+    return X[:: max(1, len(X) // 60)][(d < 0.05 * size).sum(1).argmax()]
+
+
+def findings(parts: list[tuple[str, Part]], single=(), res: int = 300, near: float | None = None) -> list[Finding]:
+    """parts: (name, part) of the whole model. single: stuffs that are meant to be seen from both sides (one sheet of triangles)."""
+    P, N, T, own = _all(parts)
+    names = [n for n, _ in parts]
+    size = float(np.linalg.norm(np.ptp(P, axis=0)))
+    near = near if near is not None else max(size * 2e-5, 2e-5)
+    both = np.concatenate([np.full(len(n.T), n.stuff in single) for _, p in parts for n in p.nets])
+    out = []
+    f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    bad = (dot(f, N[T].sum(1)) < 0) & (np.linalg.norm(f, axis=1) > 1e-10)
+    for i in np.unique(own[bad]):
+        share = float(np.linalg.norm(f[bad & (own == i)], axis=1).sum() / np.linalg.norm(f[own == i], axis=1).sum())
+        if share > 0.01:
+            out.append(Finding("turned", f"{names[i]}: {share:.0%} of its faces look the other way than their shading", "part.flip() turns a part inside out; part.smooth() works its shading out anew"))
+    behind, twice, total = {}, {}, 0
+    place = welded(P)[T]
+    for look in LOOKS:
+        s = seen(P, T, look, res, near=near)
+        total += int((s.tri >= 0).sum())
+        m = s.back & (s.tri >= 0) & ~both[s.tri]
+        i, j = np.nonzero(m)
+        if len(i):
+            X = s.at(i, j)
+            for k in np.unique(own[s.tri[i, j]]):
+                q = own[s.tri[i, j]] == k
+                behind.setdefault(int(k), []).append((X[q], look))
+        if len(s.pairs):
+            h, w = s.tri.shape
+            s.pairs = s.pairs[~(place[s.pairs[:, 0]][:, :, None] == place[s.pairs[:, 1]][:, None]).any((1, 2))]          # neighbours that share a corner meet there, as they should
+            a, b = own[s.pairs[:, 0]], own[s.pairs[:, 1]]
+            X = s.at(s.pairs[:, 2] // w, s.pairs[:, 2] % w)
+            facing = dot(unit(f[s.pairs[:, 0]]), unit(np.array(look, float)))
+            along = np.abs(dot(unit(f[s.pairs[:, 0]]), unit(f[s.pairs[:, 1]]))) > 0.98                # faces that cross each other meet in a line only and do not flicker
+            for k in np.unique(np.sort(np.stack([a, b], 1), 1), axis=0):
+                q = (np.minimum(a, b) == k[0]) & (np.maximum(a, b) == k[1]) & (facing > 0.2) & along
+                if q.any():
+                    twice.setdefault((int(k[0]), int(k[1])), []).append(X[q])
+    area = np.array([float(np.linalg.norm(f[own == i], axis=1).sum() / 2) for i in range(len(names))])
+    below = []
+    for i, l in sorted(behind.items(), key=lambda x: -sum(len(a) for a, _ in x[1])):  # noqa: E741
+        above = [x for x in l if x[1][2] > 0]
+        if sum(len(a) for a, _ in l) < 2e-5 * total + 3:
+            continue
+        if sum(len(a) for a, _ in above) < 2e-5 * total + 3:
+            below.append(names[i])
+            continue
+        X, look = max(above, key=lambda x: len(x[0]))
+        at = _most(X, size)
+        out.append(Finding("behind", f"{names[i]}: one sees the back of its faces near {_where(at)}, looking from {_where(look)}",
+                           "a hole with nothing behind it, or a part that is inside out: close it, put a dark room behind the opening, thick() a bare sheet, or flip() the part", [at, look]))
+    if below:
+        n = ", ".join(dict.fromkeys(below[:8])) + (f" and {len(below) - 8} more" if len(below) > 8 else "")
+        out.append(Finding("below", f"open underneath, seen only from below: {n}", "nothing to do when it always stands on something; else close the underside"))
+    for (i, j), l in sorted(twice.items(), key=lambda x: -sum(len(a) for a in x[1])):  # noqa: E741
+        X = np.concatenate(l)
+        if len(X) < 1e-4 * total + 5:
+            continue
+        at = _most(X, size)
+        what = f"{names[i]} and {names[j]} have" if i != j else f"{names[i]} has two"
+        out.append(Finding("twice", f"{what} faces in the same place near {_where(at)}; they flicker", "move one a millimetre, sink it in, or leave the hidden face away", [at]))
+    for name, n in [(name, n) for name, p in parts for n in p.nets]:
+        a = area_of(n.P, n.T)
+        if len(a) and not np.isfinite(a).all():
+            out.append(Finding("turned", f"{name}: some places are not numbers", "look for a division by zero in the numbers that you give it"))
+    count = np.bincount(own, minlength=len(names))
+    order = np.argsort(-count)
+    if count.sum() > 60_000 and count[order[0]] > 0.45 * count.sum() and area[order[0]] < 0.35 * area.sum():
+        i = order[0]
+        out.append(Finding("heavy", f"{names[i]} has {count[i]:,} of the {count.sum():,} triangles", "a larger step or detail(), fewer copies, or lighter(part) for this one"))
+    return out
+
+
+# ------------------------------------------------------------------ pieces in the air
+
+
+def _pierced(p, q, A) -> np.ndarray:
+    """Which lines from p to q go through their triangle."""
+    e, f, d = A[:, 1] - A[:, 0], A[:, 2] - A[:, 0], q - p
+    h = np.cross(d, f)
+    det = dot(e, h)
+    ok = np.abs(det) > 1e-18
+    k = 1 / np.where(ok, det, 1.0)
+    s = p - A[:, 0]
+    g = np.cross(s, e)
+    u, v, t = dot(s, h) * k, dot(d, g) * k, dot(f, g) * k
+    return ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t >= 0) & (t <= 1)
+
+
+def _beside(p, q, a, b) -> np.ndarray:
+    """How close the straight lines from p to q and from a to b come to each other."""
+    d, e, r = q - p, b - a, p - a
+    dd, ee, de, dr, er = np.maximum(dot(d, d), 1e-30), np.maximum(dot(e, e), 1e-30), dot(d, e), dot(d, r), dot(e, r)
+    k = dd * ee - de * de
+    s = np.clip(np.where(k > 1e-12 * dd * ee, (de * er - dr * ee) / np.where(k > 0, k, 1.0), 0.0), 0, 1)
+    t = np.clip((de * s + er) / ee, 0, 1)
+    s = np.clip((de * t - dr) / dd, 0, 1)
+    return np.linalg.norm(r + d * s[:, None] - e * t[:, None], axis=1)
+
+
+def _touch(A: np.ndarray, B: np.ndarray, near: float) -> int:
+    """The number of a triangle of B (m, 3, 3) that one of A (n, 3, 3) crosses or comes closer to than near, or -1."""
+    from scipy.spatial import cKDTree
+
+    lo, hi = A.min((0, 1)) - near, A.max((0, 1)) + near
+    b = np.flatnonzero((B.min(1) <= hi).all(1) & (B.max(1) >= lo).all(1))
+    if not len(b):
+        return -1
+    A = A[cKDTree(A.mean(1), leafsize=64).indices]                                   # neighbours together: each lot has a small box
+    b0, b1 = B[b].min(1), B[b].max(1)
+    for lot in np.array_split(A, len(A) // 128 + 1):
+        a0, a1 = lot.min(1) - near, lot.max(1) + near
+        c = np.flatnonzero((b0 <= a1.max(0)).all(1) & (b1 >= a0.min(0)).all(1))
+        for part in np.array_split(c, len(c) // 8192 + 1):
+            i, j = np.nonzero((a0[:, None] <= b1[part]).all(2) & (a1[:, None] >= b0[part]).all(2))
+            for w in np.array_split(np.arange(len(i)), len(i) // 20000 + 1):
+                x, y, who = lot[i[w]], B[b[part[j[w]]]], b[part[j[w]]]
+                for u, v in ((x, y), (y, x)):
+                    for k in range(3):
+                        hit = np.linalg.norm(_closest(u[:, k], v)[0] - u[:, k], axis=1) < near
+                        hit |= _pierced(u[:, k], u[:, (k + 1) % 3], v)
+                        if hit.any():
+                            return int(who[hit.argmax()])
+                for k in range(9):
+                    hit = _beside(x[:, k // 3], x[:, (k // 3 + 1) % 3], y[:, k % 3], y[:, (k % 3 + 1) % 3]) < near
+                    if hit.any():
+                        return int(who[hit.argmax()])
+    return -1
+
+
+def loose(parts: list[tuple[str, Part]], clear=(), near: float | None = None, res: int = 300) -> list[Finding]:
+    """Pieces that touch nothing. A piece is what hangs together by its triangles; near: metres up to which two pieces count as touching. What stands on the ground
+    beside the rest is in order, and what nobody can see is left out. clear: stuffs that one looks through."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    P, _, T, own = _all(parts)
+    X = P[T]
+    size = float(np.linalg.norm(np.ptp(P, axis=0)))
+    near = near if near is not None else max(1.5 * L.tolerance(), size * 5e-4)
+
+    def joined(a, b, n):
+        return connected_components(coo_matrix((np.ones(len(a), bool), (a, b)), shape=(n, n)), directed=False)[1]
+
+    w = welded(P)
+    t = w[T]
+    lab = np.unique(joined(np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]], int(w.max()) + 1)[t[:, 0]], return_inverse=True)[1].ravel()
+    if lab.max() == 0:
+        return []
+    Q, q = np.concatenate([X.reshape(-1, 3), X.mean(1)]), np.r_[np.repeat(lab, 3), lab]         # quick: corners of two pieces in the same small cube
+    c = np.unique(np.c_[np.floor(Q / (near / 1.75)).astype(np.int64), q], axis=0)
+    same = (c[1:, :3] == c[:-1, :3]).all(1)
+    lab = joined(c[1:, 3][same], c[:-1, 3][same], int(lab.max()) + 1)[lab]
+    area = np.linalg.norm(np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]), axis=1)
+    alone: set = set()                                   # pieces that were looked at from all sides and touch nothing
+    while True:
+        n = int(lab.max()) + 1
+        big = int(np.bincount(lab, area, n).argmax())
+        pairs = []
+        for g in range(n):
+            mine = np.flatnonzero(lab == g)
+            if g == big or mine[0] in alone:
+                continue
+            rest = np.flatnonzero(lab != g)
+            k = _touch(X[mine], X[rest], near)
+            if k < 0:
+                alone.add(mine[0])
+            else:
+                pairs.append((g, lab[rest[k]]))
+        if not pairs:
+            break
+        a, b = np.array(pairs).T
+        lab = joined(a, b, n)[lab]
+    if lab.max() == 0:
+        return []
+    low = np.full(n, np.inf)
+    np.minimum.at(low, lab, X[..., 2].min(1))
+    stands = low <= low.min() + near
+    see = T[~np.concatenate([np.full(len(x.T), x.stuff in clear) for _, p in parts for x in p.nets])]
+    back = np.flatnonzero(~np.concatenate([np.full(len(x.T), x.stuff in clear) for _, p in parts for x in p.nets]))
+    box, seen_ = (P.min(0), P.max(0)), np.zeros(n, bool)
+    for look in LOOKS:
+        s = seen(P, see, look, res, box)
+        seen_[lab[back[np.unique(s.tri[s.tri >= 0])]]] = True
+    out: dict = {}
+    for g in range(n):
+        if g == big or not seen_[g] or (stands[g] and stands[big]):
+            continue
+        mine, others = lab == g, lab != g
+        lo, hi = X[mine].min((0, 1)), X[mine].max((0, 1))
+        gap = np.maximum(np.maximum(X[others].min(1) - hi, lo - X[others].max(1)), 0)         # between the boxes: a first guess of who is close
+        d = np.linalg.norm(gap, axis=1)
+        close = np.flatnonzero(others)[d <= np.partition(d, min(len(d) - 1, 2000))[min(len(d) - 1, 2000)]]
+        best = (np.inf, None, "")
+        for a, b in ((np.flatnonzero(mine), close), (close, np.flatnonzero(mine))):          # corners of the one against the faces of the other, and the other way round
+            Y, who = np.concatenate([X[a].reshape(-1, 3), X[a].mean(1)]), np.r_[np.repeat(own[a], 3), own[a]]
+            d = _off(Y, X[b])
+            i = int(d[0].argmin())
+            best = min(best, (float(d[0][i]), Y[i], parts[int(own[b][d[1][i]] if a is not close else who[i])][0]), key=lambda x: x[0])
+        out.setdefault(parts[int(own[mine][0])][0], []).append(best)
+    f = []
+    for name, l in sorted(out.items(), key=lambda x: -max(y[0] for y in x[1])):  # noqa: E741
+        d, x, other = max(l, key=lambda y: y[0])
+        f.append(Finding("loose", f"{name}: {'a piece hangs' if len(l) == 1 else f'{len(l)} pieces hang'} in the air near {_where(x)}, {_long(d)} from the nearest part, {other}",
+                         "sink it a little into what it is fixed to, or set it there with land(), nearest() or a place on the ground", [x]))
+    return f
+
+
+def _off(Y: np.ndarray, A: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """How far each place is from the triangles A (n, 3, 3), and which is the nearest: exact for the closest places, never too small for the others."""
+    from scipy.spatial import cKDTree
+
+    d, i = cKDTree(np.concatenate([A.reshape(-1, 3), A.mean(1)])).query(Y)
+    i = np.where(i < 3 * len(A), i // 3, i - 3 * len(A))
+    lo, hi, best = A.min(1), A.max(1), d.copy()
+    for y in np.array_split(np.argsort(d), len(d) // 256 + 1):
+        r = best.min()                                   # nothing further away than the best so far is of interest
+        j, k = np.nonzero((np.linalg.norm(np.maximum(np.maximum(lo - Y[y][:, None], Y[y][:, None] - hi), 0), axis=2) < r))
+        if len(j):
+            e = np.linalg.norm(_closest(Y[y[j]], A[k])[0] - Y[y[j]], axis=1)
+            m = int(e.argmin())
+            if e[m] < best[y[j[m]]]:
+                best[y[j[m]]], i[y[j[m]]] = e[m], k[m]
+    return best, i
+
+
+def _long(d: float) -> str:
+    return f"{d * 1000:.1f} mm" if d < 0.1 else f"{d:.2f} m"
+
+
+def open_borders(part: Part) -> float:
+    """Metres of border where the part's surface simply ends."""
+    n = part.one().nets
+    P = np.concatenate([x.P for x in n])
+    k = np.cumsum([0] + [len(x.P) for x in n])
+    t = welded(P)[np.concatenate([x.T + a for x, a in zip(n, k)])]
+    K = int(t.max()) + 1
+    a, b = t.ravel(), np.roll(t, -1, 1).ravel()
+    lone = ~np.isin(a.astype(np.int64) * K + b, b.astype(np.int64) * K + a)
+    X = np.zeros((K, 3))
+    X[welded(P)] = P
+    return float(np.linalg.norm(X[a[lone]] - X[b[lone]], axis=1).sum())
+
+
+__all__ = ["Finding", "findings", "loose", "open_borders"]

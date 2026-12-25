@@ -1,0 +1,233 @@
+"""The xatlas atlas pack (patina/mesh/uv.py): boundaries, remap, determinism, density, errors."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+from mesh_helpers import ROOT, edge_neighbours, sharp_keys, worker_sample
+from patina.mesh import uv
+from patina.testing import mesh_samples
+
+RES = 512
+
+
+def _meshes():
+    return {n: f() for n, f in mesh_samples.SAMPLES.items()}
+
+
+@pytest.fixture(scope="module")
+def packed():
+    return {n: (m, uv.pack(m, RES, padding=4)) for n, m in _meshes().items()}
+
+
+@pytest.fixture(params=list(mesh_samples.SAMPLES))
+def pair(request, packed):
+    return packed[request.param]
+
+
+def test_xatlas_is_the_pinned_mit_package():
+    from importlib.metadata import metadata
+
+    md = metadata("xatlas")
+    assert md["Version"] == "0.0.11"
+    assert "MIT" in (md.get("License") or "") or any("MIT" in c for c in md.get_all("Classifier") or [])
+
+
+def test_triangles_order_ids_and_normals_survive(pair):
+    m, L = pair
+    p = L.mesh
+    assert p.n_triangles == m.n_triangles
+    # same corners, same order: positions and split normals through the remap
+    assert np.array_equal(p.position[p.triangles], m.position[m.triangles])
+    assert np.array_equal(p.normal[p.triangles], m.normal[m.triangles])
+    assert np.array_equal(p.position, m.position[p.xref]) and np.array_equal(p.normal, m.normal[p.xref])
+    assert np.array_equal(p.tri_part, m.tri_part) and np.array_equal(p.tri_material, m.tri_material)
+    assert np.array_equal(p.sharp_segments, m.sharp_segments)
+    assert p.n_vertices >= m.n_vertices
+
+
+def test_uvs_are_inside_the_atlas_and_islands_keep_one_orientation(pair):
+    """Every UV triangle has area; an island is mirrored (turned by the pack) or not as a whole,
+    never partly (the atlas normal path takes the mirror per triangle, tests/test_atlas_dome.py)."""
+    _, L = pair
+    p = L.mesh
+    assert p.uv.dtype == np.float32
+    assert p.uv.min() >= 0.0 and p.uv.max() <= 1.0
+    a = uv.signed_uv_area(p, RES)
+    assert (a != 0).all(), f"{int((a == 0).sum())} empty UV triangles"
+    for i in np.unique(p.tri_island):
+        s = np.sign(a[p.tri_island == i])
+        assert (s == s[0]).all(), f"island {i} is partly mirrored"
+
+
+def test_islands_are_numbered_and_single_part_material(pair):
+    _, L = pair
+    p = L.mesh
+    ids = np.unique(p.tri_island)
+    assert ids[0] == 1 and np.array_equal(ids, np.arange(1, len(ids) + 1))
+    assert len(L.islands) == len(ids)
+    for i in ids:
+        sel = p.tri_island == i
+        assert len(set(p.tri_part[sel].tolist())) == 1
+        assert len(set(p.tri_material[sel].tolist())) == 1
+    # a vertex never belongs to two islands (islands are cut apart in UV)
+    vi = np.zeros(p.n_vertices, np.int64)
+    for t, tri in enumerate(p.triangles):
+        for v in tri:
+            assert vi[v] in (0, p.tri_island[t])
+            vi[v] = p.tri_island[t]
+
+
+def _check_boundaries(m, layout):
+    p = layout.mesh
+    sharp = sharp_keys(m)
+    crossings = 0
+    for t1, t2, key in edge_neighbours(m):
+        boundary = (m.tri_part[t1] != m.tri_part[t2] or m.tri_material[t1] != m.tri_material[t2]
+                    or key in sharp)
+        if boundary:
+            crossings += 1
+            assert p.tri_island[t1] != p.tri_island[t2], f"island crosses the boundary {t1}/{t2}"
+    return crossings
+
+
+def test_charts_respect_part_material_and_sharp_edges(pair):
+    m, L = pair
+    assert _check_boundaries(m, L) > 0
+
+
+def test_charts_respect_boundaries_on_the_worker_sample():
+    m = worker_sample()
+    L = uv.pack(m, RES, padding=4)
+    assert _check_boundaries(m, L) > 0
+
+
+def test_material_boundary_on_a_smooth_edge_is_cut():
+    """A material change across a smooth (shared-vertex) edge still splits the charts."""
+    m = mesh_samples.cylinder()
+    a = m.arrays()
+    side = np.nonzero(np.abs(m.normal[m.triangles][:, 0, 2]) < 0.5)[0]
+    a["tri_material"] = a["tri_material"].copy()
+    a["tri_material"][side[: len(side) // 2]] = 1
+    from patina.mesh.frozen import from_arrays
+
+    m2 = from_arrays(a, {**m.header, "materials": ["steel", "paint"]})
+    L = uv.pack(m2, RES, padding=4)
+    assert _check_boundaries(m2, L) > 0
+    for i in np.unique(L.mesh.tri_island):
+        assert len(set(L.mesh.tri_material[L.mesh.tri_island == i].tolist())) == 1
+
+
+def test_face_groups_split_on_sharp_list_even_with_shared_vertices():
+    """An edge on the sharp list is a cut even when both triangles share its vertex indices."""
+    from patina.mesh.frozen import from_arrays
+
+    pos = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], np.float32)
+    nrm = np.tile(np.array([[0, 0, 1]], np.float32), (4, 1))
+    tri = np.array([[0, 1, 2], [0, 2, 3]], np.uint32)
+    base = {"position": pos, "normal": nrm, "triangles": tri,
+            "tri_part": np.zeros(2, np.uint32), "tri_material": np.zeros(2, np.uint32)}
+    assert uv.face_groups(from_arrays(base)).tolist() == [0, 0]
+    sharp = dict(base, sharp_segments=np.array([[0, 0, 0, 1, 1, 0]], np.float32),
+                 sharp_convex=np.array([1], np.uint32), sharp_part=np.array([0], np.uint32),
+                 sharp_normals=np.array([[0, 0, 1, 0, 0, 1]], np.float32))
+    assert uv.face_groups(from_arrays(sharp)).tolist() == [0, 1]
+
+
+def test_pack_is_deterministic(pair):
+    m, L = pair
+    L2 = uv.pack(m, RES, padding=4)
+    assert L2.mesh.content_hash() == L.mesh.content_hash()
+    assert L2.texel_density == L.texel_density
+
+
+def test_pack_is_deterministic_in_a_fresh_process(packed):
+    code = ("from patina.testing import mesh_samples as s; from patina.mesh import uv; "
+            "print(uv.pack(s.beveled_box_pair(), 512, padding=4).mesh.content_hash())")
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+                         check=True).stdout.strip()
+    assert out == packed["beveled_box_pair"][1].mesh.content_hash()
+
+
+def test_explicit_density_is_used(packed):
+    m = packed["cylinder"][0]
+    L = uv.pack(m, RES, texel_density=300.0, padding=4)
+    assert L.texel_density == 300.0 and L.warnings == []
+    ratios = np.array([i.ratio for i in L.islands])
+    assert np.all(np.abs(ratios - 1) < 0.05), ratios
+    assert L.density_at(2048) == pytest.approx(1200.0)
+
+
+def test_auto_density_is_the_largest_that_fits(packed):
+    m, L = packed["cylinder"]
+    with pytest.raises(uv.UVPackError) as e:
+        uv.pack(m, RES, texel_density=L.texel_density * 1.02, padding=4)
+    d = e.value.diagnostics[0]
+    assert d.code == "E432" and "largest density" in d.hint
+    assert d.data["largest_fitting"] == pytest.approx(L.texel_density, rel=1e-6)
+
+
+def test_density_report(pair):
+    _, L = pair
+    rep = L.report()
+    assert rep["islands"] == len(L.islands) and rep["texel_density"] > 0
+    big = [i for i in L.islands if i.uv_area_texels >= uv.MIN_CHECKED_TEXELS]
+    assert big and all(abs(i.ratio - 1) <= uv.DENSITY_TOLERANCE for i in big)
+    for i in L.islands:
+        assert i.density == pytest.approx((i.uv_area_texels / i.area_m2) ** 0.5)
+
+
+def test_w320_names_a_stretched_island(packed):
+    _, L = packed["beveled_box_pair"]
+    p = L.mesh
+    big = max(L.islands, key=lambda i: i.uv_area_texels)
+    verts = np.unique(p.triangles[p.tri_island == big.id])
+    uvs = p.uv.copy()
+    c = uvs[verts].mean(axis=0)
+    uvs[verts] = c + (uvs[verts] - c) * 0.5      # half the density on that island
+    from dataclasses import replace
+
+    islands, warns = uv.island_stats(replace(p, uv=uvs), L.texel_density, RES)
+    assert [w.code for w in warns] == ["W320"]
+    assert big.id in warns[0].data["islands"]
+    assert islands[big.id - 1].ratio == pytest.approx(0.5 * big.ratio, rel=1e-3)
+
+
+@pytest.mark.parametrize("kw, text", [
+    ({"resolution": 500}, "power of two"),
+    ({"resolution": 32}, "power of two"),
+    ({"padding": -1}, "padding"),
+    ({"padding": 2.5}, "padding"),
+    ({"texel_density": 0.0}, "texel density"),
+    ({"texel_density": float("nan")}, "texel density"),
+])
+def test_bad_settings_are_e433(packed, kw, text):
+    m = packed["cylinder"][0]
+    args = {"resolution": RES, "padding": 4} | kw
+    with pytest.raises(uv.UVPackError) as e:
+        uv.pack(m, **args)
+    assert e.value.diagnostics[0].code == "E433" and text in e.value.diagnostics[0].message
+
+
+def test_packing_a_packed_mesh_is_refused(packed):
+    with pytest.raises(uv.UVPackError) as e:
+        uv.pack(packed["cylinder"][1].mesh, RES)
+    assert e.value.diagnostics[0].code == "E433"
+
+
+def test_settings_record_is_a_full_cache_key(packed):
+    rec = packed["cylinder"][1].settings.record()
+    assert rec["xatlas"] == "0.0.11" and rec["pack_options"]["rotate_charts"] is True
+    assert rec["resolution"] == RES and rec["padding"] == 4
+
+
+def test_packed_mesh_round_trips_through_npz(packed, tmp_path):
+    from patina.mesh import frozen
+
+    p = packed["beveled_box_pair"][1].mesh
+    p.save(tmp_path / "packed.npz")
+    assert frozen.load(tmp_path / "packed.npz").content_hash() == p.content_hash()

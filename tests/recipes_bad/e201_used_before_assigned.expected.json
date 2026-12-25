@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E201",
+    "span": [
+      3,
+      5,
+      3,
+      10
+    ],
+    "message": "unknown name 'grunj'",
+    "hint": "did you mean 'grunge'?"
+  }
+]

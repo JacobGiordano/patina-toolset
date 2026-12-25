@@ -1,0 +1,151 @@
+{
+  "patina_ir": 1,
+  "kind": "material",
+  "seed": 0,
+  "wrap": true,
+  "nodes": [
+    {
+      "id": "n0",
+      "type": "perlin",
+      "version": 1,
+      "params": {
+        "freq": 8,
+        "seed": 1
+      },
+      "inputs": {},
+      "src": [
+        10,
+        8,
+        10,
+        30
+      ]
+    },
+    {
+      "id": "n1",
+      "type": "levels",
+      "version": 1,
+      "params": {
+        "in_lo": 0.35,
+        "in_hi": 0.65,
+        "gamma": 1.0,
+        "out_lo": 0.0,
+        "out_hi": 1.0
+      },
+      "inputs": {
+        "x": "n0.out"
+      },
+      "src": [
+        11,
+        5,
+        11,
+        16
+      ],
+      "via": [
+        4,
+        12,
+        4,
+        28
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "levels",
+      "version": 1,
+      "params": {
+        "in_lo": 0.2,
+        "in_hi": 0.65,
+        "gamma": 1.0,
+        "out_lo": 0.0,
+        "out_hi": 1.0
+      },
+      "inputs": {
+        "x": "n0.out"
+      },
+      "src": [
+        12,
+        5,
+        12,
+        23
+      ],
+      "via": [
+        4,
+        12,
+        4,
+        28
+      ]
+    },
+    {
+      "id": "n3",
+      "type": "perlin",
+      "version": 1,
+      "params": {
+        "freq": 16,
+        "seed": 3
+      },
+      "inputs": {},
+      "src": [
+        13,
+        16,
+        13,
+        39
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "levels",
+      "version": 1,
+      "params": {
+        "in_lo": 0.35,
+        "in_hi": 0.65,
+        "gamma": 1.0,
+        "out_lo": 0.0,
+        "out_hi": 1.0
+      },
+      "inputs": {
+        "x": "n3.out"
+      },
+      "src": [
+        13,
+        5,
+        13,
+        52
+      ],
+      "via": [
+        4,
+        12,
+        4,
+        28
+      ]
+    },
+    {
+      "id": "n5",
+      "type": "blur",
+      "version": 1,
+      "params": {
+        "sigma": 0.01
+      },
+      "inputs": {
+        "x": "n4.out"
+      },
+      "src": [
+        13,
+        5,
+        13,
+        52
+      ],
+      "via": [
+        8,
+        12,
+        8,
+        29
+      ]
+    }
+  ],
+  "outputs": {},
+  "names": {
+    "base": "n0.out",
+    "a": "n1.out",
+    "b": "n2.out",
+    "c": "n5.out"
+  }
+}

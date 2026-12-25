@@ -1,0 +1,20 @@
+# barrel.asset: a wooden barrel (one lathe with a bulge and a recessed top) with four steel bands.
+# Geometry only. Units are metres, +Z up.
+h, top_lip, band_h, band_t = 0.85, 0.03, 0.04, 0.006
+
+staves = lathe(polyline([(0, 0), (0.27, 0), (0.2793, 0.085), (0.2876, 0.17), (0.2943, 0.255),
+                         (0.2985, 0.34), (0.30, 0.425), (0.2985, 0.51), (0.2943, 0.595), (0.2876, 0.68),
+                         (0.2793, 0.765), (0.27, h), (0.255, h), (0.255, h - top_lip), (0, h - top_lip)]),
+               segments=48, material="wood")
+
+def band(z, r):
+    return lathe(rect(size=(band_t, band_h), center=(r + band_t / 2 - 0.001, z)), segments=48, material="steel")
+
+band_low  = band(0.08, 0.2787)
+band_mid1 = band(0.26, 0.2946)
+band_mid2 = band(0.59, 0.2946)
+band_top  = band(0.77, 0.2787)
+
+barrel = mesh(parts=[staves, band_low, band_mid1, band_mid2, band_top],
+              uv=atlas(resolution=2048, texel_density=1024, padding=8),
+              bake=["ao", "edge_convex", "edge_concave"])

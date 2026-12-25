@@ -1,0 +1,16 @@
+# crate_ghost.asset: a small crate that replaces a captured game mesh (capture ghost and align_to).
+# The capture (tests/data/ghost_crate.usda) is a 0.62 x 0.30 x 0.29 m box in Fallout 4 units whose pivot sits
+# off its centre; align_to moves this crate so its bottom centre lands on the capture's.
+w, d, h, lid_h, bev = 0.60, 0.30, 0.28, 0.07, 0.004
+
+body = box(size=(w, d, h - lid_h), anchor="bottom_center", bevel=bev, segments=2, material="paint")
+lid  = box(size=(w + 0.006, d + 0.006, lid_h), anchor="bottom_center", bevel=bev, segments=2,
+           material="paint").at(0, 0, h - lid_h)
+foot = box(size=(0.05, d - 0.02, 0.02), anchor="top_center", material="steel").at(-w * 0.35, 0, 0) \
+           .array(count=2, step=(w * 0.7, 0, 0))
+
+ghost = capture("../data/ghost_crate.usda", prim="/RootNode/meshes/mesh_0123456789ABCDEF/mesh",
+                profile="remix:fallout4")
+prop = mesh(parts=[body, lid, foot], uv=atlas(resolution=1024, padding=4),
+            bake=["ao", "edge_convex", "edge_concave"], ao_distance=0.15, ao_samples=64)
+align_to(ghost, anchor="bottom_center")

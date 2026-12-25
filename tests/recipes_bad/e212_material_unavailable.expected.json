@@ -1,0 +1,35 @@
+[
+  {
+    "code": "E212",
+    "span": [
+      2,
+      9,
+      2,
+      16
+    ],
+    "message": "surface() is not available yet (2 uses)",
+    "hint": "this patina has no surface node: update patina, or build it from the tools `patina nodes` lists"
+  },
+  {
+    "code": "E212",
+    "span": [
+      4,
+      1,
+      4,
+      9
+    ],
+    "message": "material() is not available yet",
+    "hint": "this patina has no material node: update patina, or build it from the tools `patina nodes` lists"
+  },
+  {
+    "code": "E212",
+    "span": [
+      4,
+      30,
+      4,
+      35
+    ],
+    "message": "layer() is not available yet",
+    "hint": "this patina has no layer node: update patina, or build it from the tools `patina nodes` lists"
+  }
+]

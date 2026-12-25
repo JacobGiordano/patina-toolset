@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E106",
+    "span": [
+      1,
+      1,
+      1,
+      19
+    ],
+    "message": "cannot unpack 2 values into 3 names",
+    "hint": "put a tuple with one value per name on the right: a, b = 1, 2"
+  },
+  {
+    "code": "E106",
+    "span": [
+      2,
+      1,
+      2,
+      16
+    ],
+    "message": "cannot unpack a Gray field into 2 names",
+    "hint": "put a tuple with one value per name on the right: a, b = 1, 2"
+  }
+]

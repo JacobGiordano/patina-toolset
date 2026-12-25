@@ -1,0 +1,152 @@
+# patina guide shape: detailed meshes from scratch
+
+For things with a form of their own: machines, vehicles, weapons, furniture, devices, statues of metal and plastic. A shape is a **Python file with a `build()`** that puts named
+parts together. It needs no Blender. The file is a program and runs with your rights: only build files you trust. (Simple props with one baked texture atlas: `patina guide mesh`.)
+
+```bash
+patina shape                          # all tools, one line each
+patina shape press                    # one tool in full: what every setting means
+patina shape --new thing.py           # a small wall lamp to start from
+patina sheet thing.py                 # pictures: corner, far corner, two close-ups. Do this after every change, and open the picture
+patina check thing.py                 # what pictures hide: holes, faces that are inside out or flicker, pieces that hang in the air
+patina mesh thing.py                  # triangles, place and building time of every part
+patina export thing.py -o out/thing   # glTF in metres and an RTX Remix USD for Fallout 4 (70 units per metre); other games: --profile remix:metres
+```
+Worked example, read it next to this page: `examples/shapes/toaster.py` (a smooth body, sixty lines). A larger one: `examples/shapes/fuel_pump.py` (a machine, 48 parts); freer forms: `examples/shapes/ray_gun.py`; a vehicle: `examples/shapes/van.py` (the body from outlines at sixteen heights, both sides from one drawing).
+
+## What makes it good
+
+1. **Know the thing before you draw.** Whole and close up: what is it made of, how is it put together, how large is it in metres? Write the list of parts. Look at an old low-poly
+   original as at a sketch: a painted grille means a real grille with holes, eight sides mean a round pipe, a dark patch means an opening. **Build what the sketch means.**
+2. **Large to small.** Proportions and outline first, in grey, from all sides. Then the lines and openings in the body. Then the things on it, largest first. Then screws, letters, cables. Then materials.
+3. **Sheets are smooth, things are crisp.** A body panel is one smooth skin from few sketch points; do not add points to force it. Lamps, handles, bolts, pipes are built on their own and set on.
+4. **No large face without a line.** Real things have seams, folds, ribs, welts, trims, vents, plates, screws. An empty face as large as a hand looks like a toy.
+5. **Every edge is round**, if only by half a millimetre: that is what catches the light. Blades and lips end blunt, not as a knife.
+6. **Openings are real**: cut out, with an inside. Gaps between panels are real gaps. Nothing is painted on.
+7. **Everything is fixed to something**: feet, brackets, screws, cable glands. Set parts a millimetre or two into the surface, never exactly on it.
+8. **Look, do not believe.** After every change open the picture, whole and close up. Say what is wrong before you say what is good, fix the worst thing, look again.
+
+## The file
+
+```python
+from patina.shape import *                       # also brings np, math, mm, cm
+
+def build():
+    detail(0.00015)                              # how far curves may stray, metres: 0.0003 for 0.3 to 5 m, 0.0001 for a watch, 0.002 for a house. First line
+    m = Model()
+    m.stuff("shell", colour="#c9d6cf", rough=0.35, coat=1)
+    m.add("body", box(0.3, 0.2, 0.1, round=0.01), "shell")         # name, part, what it is made of
+    m.add("feet", turned([(0, 0), (.01, 0), (.012, .01), (0, .01)]).move(.12, .07).both("x").both("y"), "rubber")
+    return m
+```
+- **Metres, z up. The front looks to -y**, so its own left side is +x. Things stand on z = 0.
+- Parts are made lying on z = 0 and growing towards +z, then set on a surface. A part never changes: `.move .turn .scale .mirror .both .row .round .of .tint` each give a new one; `a + b` is both.
+- Names with a common beginning belong together: `--only lamp` builds `lamp`, `lamp_glass`, `lamp_rim`. `m.add("engine", lambda: engine())` is not even made when it is not wanted.
+- Numbers that belong together go to the top or into a function; for two of a kind write a function, not a copy.
+- Slow steps (`sheet press seam cut punch over lighter`) are kept on disk: change one thing and only what follows from it is made again. The first build of a large thing takes minutes; the command names each line that takes long while it works.
+
+## The body
+
+**Simple forms:** `box`, `plate` (any outline, real holes), `turned` (a profile round z), `tube`, `sweep` (a section along a line), `loft` (a skin through a row of outlines).
+
+**Smooth forms:** a `Cage` is a sketch of few places; `sheet` lays a calm skin over it, with round edges where you say so.
+```python
+lines = [ring(wide, deep, z, square=3.2, n=16) for z, wide, deep in  # sixteen places round the body at each height; square: 2 = an ellipse, 5 = a box with round corners
+         ((0.012, .276, .148), (0.020, .290, .162), (0.034, .301, .173), (0.060, .306, .178), (0.090, .308, .180), (0.140, .300, .170), (0.168, .276, .144), (0.178, .244, .112))]
+cage = Cage().rows(lines, closed=True).cap(lines[-1])                 # faces between the lines, a flat lid on the last one
+cage.edge([*lines[0], lines[0][0]], round=0.002)                      # this row is an edge
+body = sheet(cage, sharp=80, hem=0.006)                               # hem: the open border below turns in by 6 mm
+```
+- `rows` wants lines that run **to the right seen from outside, each next one higher**. Pink in the grey picture: say `flip=True`.
+- Few places, closer together only where it really bends. Waves come from places that do not lie in one calm curve: take the lines from `ring`, `curve(points, n=..)` or a formula, not from the eye.
+- **A turn needs a line every 20 to 25 degrees**, up the profile as well as round about. A tight lower edge drawn with two lines gets notches; with four it is calm.
+- **A body along any line** (grip, horn, tank, limb, fuselage): `r = rings(points, wide, high, square=2.5, n=16, up=(0, 0, 1))`, one outline across the line at each point, then `Cage().rows(r, closed=True).cap(r[0], flip=True).cap(r[-1])`. A small last ring makes a round end.
+- A car or a boat: half of it with lines that run from front to back, and `mirrored()`.
+- Half a thing is enough: `cage.mirrored()`. `face(points, flat=True)` stays a plane; `soft(points)` never becomes an edge; `edge(points, round=0)` is knife-sharp.
+- Crisp edges come by themselves where faces meet at more than `sharp` degrees.
+- Several stuffs in one sheet: `rows(..., stuff=["paint", "chrome", ...])` or `cage.where(lambda p: p[:, 2] > 0.8, "glass")`.
+
+## Working on the surface
+
+```python
+front  = ground(body, look=(0, -1, 0), at=(0, 0, 0.12))               # a drawing board over the side one sees from there: x to the right, y up, (0, 0) at that place
+door   = rect(0.10, 0.06, 0.01)
+body   = seam(body, front.line(door, closed=True), 0.002)             # a real gap round a door
+body   = press(body, around(body, (0, 0, 0.06)), bead(0.005, 0.0016)) # a raised line all the way round at that height
+body   = press(body, front.line(rect(0.2, 0.1, 0.02), closed=True), step(-0.004, 0.003))         # a sunk panel
+body, piece = punch(body, front, door)                                # an opening, and what was in it
+m.add("room", dark_room(front, door, deep=0.05))                      # its closed inside. Every opening gets one, or an inside of your own
+m.add("vent", (grille(door, 0.008, 0.002, 0.002) + frame(door, 0.004, 0.003)).over(front), "steel")       # built flat, laid onto the curve
+m.add("screws", [bolt(0.006, "cross", turn=70 * i).on(front.place(x, 0.04)) for i, x in enumerate((-0.09, 0.09))])
+```
+| For | Tool |
+|---|---|
+| lines in the skin | `press` with `groove(wide, deep)`, `bead(wide, high)`, `crest(high, left, right)` (the crisp line along a car's side), `step(high, wide)` for all that lies inside, or your own `[(distance, height), ...]` |
+| gaps between panels | `seam(part, line, wide)` |
+| openings | `punch(part, ground, outline)`: straight in like a cookie cutter, also over steps, ribs and round corners. Then `thick(part, 0.002)` if one sees how thick the sheet is |
+| two parts from one | `cut(part, around(part, (0, 0, 0.9)))`: along a line that lies on the surface, for two colours or a lid. Not along a line that runs over a pressed step: cut first, then `low.of("red") + up.of("cream")` is one part again and lines may be pressed across both. A piece cut out of it later keeps its paint; `pane.of({"cream": "glass_dark"})` turns it into glass |
+| a whole piece bent onto a curve | `part.over(ground)`; round a pipe or bottle `part.wrapped(radius)` |
+| one thing at one place | `part.on(ground.place(x, y))`, `part.on(land(body, at=(0.3, -2, 0.8), towards=(0, 1, 0)))`: where a ray meets the body. **Never guess a height on a curved body** |
+| rows of rivets, stitches, studs | `rivet(0.004).on(along(body, line, step=0.03))` |
+| a trim, a seal along a border | `tube(rims(body)[0].points, 0.002, closed=True)`, `sweep(section, line)` |
+| bends, bulges, tapers of your own | `move(part, lambda P: new_places)` |
+
+**Order:** sheet, wide presses, narrow presses, seams, openings, then things. Make the `ground` anew after a deep press. Lines for `press` may run out over the border of the part. A press needs its line to lie on the surface: `ground.line(...)`, `around(...)`, `sheet(...).line(sketch places)`.
+
+## Ready-made details
+
+`bolt nut washer rivet thread` | `grille slats fins frame dark_room` | `handle knob button switch hinge valve_wheel` | `lamp gauge letters` | `flange clamp gear fan` | `tyre wheel` | `cushion stitches` | `spring bellows rope chain`.
+Each has settings (`patina shape lamp`) and brings its materials; `knob(0.01, 0.01).of({"plastic": "brass"})` changes one into another. They are a start: a thing people look at closely deserves its own shape. What is still missing you build from `turned`, `plate`, `sweep`, `loft`: a row of 5 to 10 points already makes a good profile.
+
+## Materials
+
+Ready ones have names: `paint paint_white paint_dark enamel steel cast dark_steel chrome aluminium brass copper gold plastic plastic_grey rubber leather cloth wood glass glass_dark lens_red lens_amber lens_clear mirror lit dark grey`.
+Your own: `m.stuff("shell", colour="#c9d6cf", rough=0.35, metal=0, coat=1)`, glass `clear=0.8`, light `glow=3`. **A texture: `m.stuff("shell", picture="worn_paint.pat", size=0.5)`** takes any recipe of
+Patina (`patina guide`); one picture covers `size` metres. It lies on by itself, true to size; `part.picture(turn=90, shift=(0.1, 0))` moves it. `part.tint(lambda P: ...)` makes places darker or dirtier. First plain colours until the form is right, then textures.
+
+**Wear that follows the shape:** one line, `m.wear(0.4)`, ages everything but glass and lights, from 0 (new) over 0.2 looked after, 0.4 used daily, 0.7 left outside to 1 (a wreck); `dirt= dust= rust=` on their own. Paint chips
+in runs along edges and corners down to primer and metal, dirt sits in hollows and round bolts, dust on what is open to the sky. One stuff alone: `m.stuff("hull", colour="#8c2a1c", coat=1, worn=0.6, dirt=0.3, rust=0.2)`;
+`under="#d8d2c4"` or a stuff: what shows under it (paint with a `coat` has steel); `seed=2` puts it elsewhere. Wear comes last, when the form is done. Your own recipe: `patina shape painted --new hull.pat`
+(or `bare`, `solid`), then `skin="hull.pat"`; it is a texture recipe that also knows `thing.edges .hollows .corners .drips .ao .sky .position .part_mask("lid")`.
+
+## Remaking an old mesh
+
+```python
+old = m.original(read("old.glb", scale=0.01, up="z", turn=90))         # lies beside the file; .glb .gltf .obj .usd .npz. It is not part of the model, only there to be measured and compared
+```
+- `old.size`, `old.lo`, `old.hi`, `land(old, ...)`, `ground(old, ...)` give you its measures: take proportions, places and outlines from them, not from memory.
+- `patina sheet thing.py --against original` (or `--against old.glb`): both from the same places, the three outlines over each other, and how far apart they are in millimetres.
+- `Cage.of(old)` takes its triangles as the sketch. Good for a smooth body with sensible triangles (`.where(...)` picks a part of it); anything small or hard is better drawn anew.
+- Keep the outline, the proportions, the colours and what makes it itself. Everything between may become better than it was.
+
+## Looking
+
+`--mode clay` grey: the form alone, and **pink where one sees the back of a face**. `--mode stripes`: a mirror; a dent, kink or wave breaks the stripes, a good sheet lets them run calmly.
+`--mode wire`: the triangles. `--mode all`: all four. `--view 40,20` or `--view "front;left"` (sides: front back left right top below corner far_corner), `--focus lamp` or `--focus x0,y0,z0,x1,y1,z1` for close-ups,
+`--only lamp,lamp_glass` for a part alone, `--quick` while trying, `--width 2400 --each` for large pictures, each also in its own file.
+
+| What one sees | Why | What to do |
+|---|---|---|
+| pink, black or missing faces | inside out | `flip=True` in `rows`, or `part.flip()`; an open `turned` looks to the right of the way its profile is drawn |
+| one looks into a hollow body | an opening without an inside (W440) | `dark_room`, `thick`, a back wall |
+| shimmering spots | two faces in the same place (W441) | move one by a millimetre, or sink it in |
+| stripes with waves | sketch places off the calm curve, or too many | fewer places, from `ring` or a formula; `loose=0.001` lets the sheet pass them more freely. Small teeth in the stripes on a polished show piece: `sheet(.., turn=8)` |
+| a frame or plate is crumpled at its border | it was laid over the foot of a step or a rib | a little smaller: keep 4 mm away from the step |
+| a flat wall bulges | the sheet runs on round over it | `face(..., flat=True)`, or an `edge` round it |
+| an edge disappears | `sharp` is larger than its angle, or the light has nothing to catch | `cage.edge(points, round=0.002)` |
+| it looks like a toy | everything has the same size, edges too round, no lines | rounding 0.5 to 3 mm, seams, three sizes of detail: large, hand, finger |
+| it looks like a model kit | things float or lie on the skin | feet, brackets, screws; sink them in |
+| corners along curves | too coarse | smaller `detail()`; `n=` of one `circle` or `turned` |
+| too many triangles | `patina mesh` says where (W443) | larger `detail()`, `lighter(part)`, fewer copies; hidden sides away: `back="open"` |
+| "does not divide the part" | the line ends inside, or crosses a steep step | close it, run it from border to border, or `punch` |
+| "the line lies .. mm off the surface" | the ground is older than the last press, or the line belongs to another part | make the `ground` anew |
+| a press makes a jagged border | two profiles run into each other | more distance, a smaller `round`, or press the wide one first |
+
+A thing that is looked at from near may have 20,000 to 100,000 triangles; what stands in the background a tenth of that.
+
+## Your own tools
+
+Everything is NumPy: outlines are `(n, 2)`, lines `(n, 3)`, a `Part` holds `Net`s with places `P`, directions `N`, triangles `T`. `Soup()` collects loose triangles and grids and `.part()` makes a clean part of them.
+Helper files beside yours can be imported. An error names the line of your file.
+
+What it does not do: no single texture for the whole thing (each stuff has its own, repeating or, when worn, unwrapped), no bones, no hair or leaves. `patina gui` and the MCP server do not run Python files; use the commands.

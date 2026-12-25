@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E100",
+    "span": [
+      2,
+      12,
+      2,
+      24
+    ],
+    "message": "syntax error: invalid syntax. Perhaps you forgot a comma?",
+    "hint": "separate arguments and list items with commas"
+  }
+]

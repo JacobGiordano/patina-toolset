@@ -1,0 +1,27 @@
+{
+  "id": "photoreal_modern",
+  "name": "Photoreal Modern Architectural",
+  "era": "Contemporary architectural / maintained urban",
+  "age": "0 to 15 years of light everyday wear and subtle dust",
+  "aesthetic": "Crisp, physically calibrated modern PBR materials with restrained micro-wear, clean construction geometry, accurate dielectric vs metal separation, and subtle environmental dust in crevices.",
+  "colour_harmony": "Neutral balanced daylight white-point; clean desaturated structural materials with true-to-life paint and metal tones.",
+  "anchor_palette": {
+    "crevice_dust": "#6e6c67",
+    "light_concrete": "#9c9a95",
+    "architectural_steel": "#a8acb0",
+    "dark_grout": "#4f4e4b"
+  },
+  "guardrails": {
+    "albedo_srgb_range": [32, 238],
+    "saturation_max_p95": 0.78,
+    "roughness_nonmetal_min_p50": 0.25,
+    "roughness_nonmetal_max_p50": 0.94,
+    "min_normal_hp_std": 0.015,
+    "max_mid_metallic_pct": 10.0
+  },
+  "rules": [
+    "Keep structural joints, panel seams, and bevels crisp and dimensionally accurate.",
+    "Use subtle roughness variation (polished traffic paths, faint dust film) rather than heavy decay or heavy moss.",
+    "Keep metallic strictly binary (0 for dielectrics, 1 for bare metal) except thin painted-over-metal transitions."
+  ]
+}

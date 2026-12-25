@@ -1,0 +1,170 @@
+"""Wear that follows the shape: what is measured on it, its own picture, the ready recipes, one's own recipe, export."""
+
+import json
+
+import numpy as np
+import pytest
+
+from patina import cli
+from patina.shape import box, Model, read, ShapeError
+from patina.shape.bake import drips, measure
+from patina.shape.run import load
+from patina.shape.skin import compile_skin, filled, FOLDER, SkinError
+
+SHAPES = '''
+from patina.shape import *
+def build():
+    m = Model()
+    m.stuff("mine", colour="#336699", rough=0.4, coat=1)
+    m.stuff("own", colour="#c08040", worn=0.1)
+    m.wear(0.7, rust=0.3)
+    m.add("body", box(.2, .1, .1, round=.002), "mine")
+    m.add("lid", box(.1, .06, .02, round=.001).move(0, 0, .1), "mine")
+    m.add("knob", box(.02, .02, .02).move(.08, 0, .1), "own")
+    m.add("screw", bolt(.008, "hex").move(-.08, 0, .1), "steel")
+    m.add("window", box(.02, .01, .02).move(0, -.055, .05), "glass")
+    return m
+'''
+
+
+@pytest.fixture(autouse=True)
+def _own_cache(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATINA_CACHE_DIR", str(tmp_path / "cache"))
+
+
+@pytest.fixture
+def worn(tmp_path):
+    f = tmp_path / "worn.py"
+    f.write_text(SHAPES)
+    return f
+
+
+def nets(*parts):
+    return [(n.P, n.T) for p in parts for n in p.nets]
+
+
+def test_what_is_measured_on_a_block_on_a_plate():
+    whole = nets(box(1, 1, .1), box(.3, .3, .3).move(0, 0, .1))             # the plate's top at 0.1, the block stands on it
+    up, out = (0, 0, 1), (0, -1, 0)
+    at = {"edge": ((0, -.499, .1), up), "corner": ((.4985, -.4985, .1), up), "face": ((.35, .35, .1), up), "foot": ((0, -.151, .1), up), "wall": ((0, -.15, .25), out), "below": ((.3, .3, 0), (0, 0, -1))}
+    P, N = (np.array([v[i] for v in at.values()], np.float32) for i in (0, 1))
+    got = measure(P, N, whole, 0.01)
+    v = {k: {m: float(got[m][i]) for m in got} for i, k in enumerate(at)}
+    assert v["corner"]["edges"] > v["edge"]["edges"] > 0.5
+    assert max(v[k]["edges"] for k in ("face", "foot", "wall")) < 0.05
+    assert v["foot"]["hollows"] > 0.7 and max(v[k]["hollows"] for k in ("face", "edge", "wall")) < 0.05
+    assert v["corner"]["corners"] > v["face"]["corners"] and v["face"]["ao"] > 0.9 > v["foot"]["ao"]
+    assert v["face"]["sky"] > 0.8 and v["below"]["sky"] < 0.05
+
+
+def test_runs_go_down_from_a_hollow_and_nowhere_else():
+    a, z = np.meshgrid(np.linspace(0, 2 * np.pi, 400, endpoint=False), np.linspace(0, 1, 200))
+    N = np.stack([np.cos(a), np.sin(a), 0 * a], -1).reshape(-1, 3)
+    P = N * .3 + np.stack([0 * a, 0 * a, z], -1).reshape(-1, 3)                          # a pipe with a ring round it at 0.6 m, and a wall that leans
+    ring = (np.abs(P[:, 2] - .6) < .01).astype(float)
+    v = drips(P, N, ring, .3, .01)
+    below = v[(P[:, 2] < .58) & (P[:, 2] > .5)]
+    assert below.min() > .5 and below.std() < .15 and v[P[:, 2] > .62].max() == 0 == v[P[:, 2] < .28].max()
+    assert np.all(np.diff(v.reshape(200, 400).mean(1)[60:115]) > 0)                      # fades on its way down
+    assert drips(P, np.tile([0., 0, 1], (len(P), 1)), ring, .3, .01).max() == 0          # nothing runs along a floor
+    y, z = (x.ravel() for x in np.meshgrid(np.linspace(-.5, .5, 200), np.linspace(0, 1, 200)))
+    lean = drips(np.stack([-.2 * z, y, z], 1), np.tile([.98, 0, .196], (len(y), 1)), (np.hypot(y, z - .7) < .02).astype(float), .3, .01)
+    assert lean[(np.abs(y) < .01) & (np.abs(z - .6) < .02)].min() > .4 and lean[np.abs(y) > .04].max() == 0
+
+
+def test_wear_reaches_every_stuff_but_glass_and_leaves_an_own_setting(worn):
+    M = load(worn).build()
+    got = {x.name: x for x in M.meshes}
+    assert got["glass"].skin is None and all(got[k].skin is not None for k in ("mine", "own", "dark_steel"))
+    assert [got[k].about.wear.worn for k in ("mine", "own", "dark_steel")] == [0.7, 0.1, 0.7]
+    assert [got[k].skin.file.stem for k in ("mine", "own", "dark_steel")] == ["painted", "solid", "bare"]
+    assert "worn  = 0.7" in got["mine"].skin.text and "rust  = 0.3" in got["mine"].skin.text
+    x, flat = got["mine"], load(worn).build(skins=False)
+    assert x.UV.min() >= 0 and x.UV.max() <= 1
+    a = next(y for y in flat.meshes if y.name == "mine")
+    assert len(a.T) == len(x.T) and np.allclose(a.P[a.T], x.P[x.T], atol=1e-6)           # the same triangles in the same order
+
+
+def test_the_picture_lies_where_it_was_made_for(worn):
+    from patina.model.build import pictures
+
+    x = next(y for y in load(worn).build().meshes if y.name == "mine")
+    m = x.skin.measured(256)
+    c = x.P[x.T].mean(1)                                                    # the middle of each large triangle, looked up in the picture as the model view does it
+    big = np.linalg.norm(np.cross(x.P[x.T[:, 1]] - x.P[x.T[:, 0]], x.P[x.T[:, 2]] - x.P[x.T[:, 0]]), axis=1) > 2e-3
+    uv = x.UV[x.T].mean(1)[big]
+    i = np.clip((uv * 256).astype(int), 0, 255)
+    assert big.sum() >= 10 and np.linalg.norm(m["position"][i[:, 1], i[:, 0], :3] - c[big], axis=1).max() < 0.004
+
+    f, on = pictures(x, 256), m["coverage"] > 0
+    f = {k: np.asarray(v, float).reshape(256, 256, -1) for k, v in f.items()}
+    edge, face = on & (m["edges"] > .6), on & (m["edges"] < .02) & (m["corners"] < .1) & (m["ao"] > .9)
+    assert f["metallic"][edge].mean() > 0.3 > 0.05 > f["metallic"][face].mean()          # the steel shows on edges, not on open faces
+    assert f["coat"][edge].mean() < 0.6 < f["coat"][face].mean()
+
+
+@pytest.mark.parametrize("kind", ["painted", "bare", "solid"])
+def test_the_ready_recipes_are_new_at_zero(kind):
+    m = Model()
+    how = {"painted": {"coat": 1}, "bare": {"metal": 1}, "solid": {}}[kind]
+    m.stuff("a", colour=(.2, .3, .4), rough=.4, worn=0, dirt=0, dust=0, rust=0, **how)
+    m.add("b", box(.2, .1, .1, round=.003), "a")
+    x = m.build().meshes[0]
+    assert x.skin.file == FOLDER / f"{kind}.pat"
+    r = x.skin.evaluate(256)
+    F, on = r.fields, x.skin.measured(256)["coverage"] > 0
+    assert "W210" not in {w["code"] for w in r.warnings}                    # none of its layers has a place here, and that is as it should be
+    assert np.allclose(np.median(F["albedo"][on][:, :3], 0), (.2, .3, .4), rtol=.12) and np.asarray(F["coat"])[on].min() > .7
+    assert abs(np.median(F["roughness"][on]) - .4) < .06 and np.ptp(F["metallic"][on]) < .02
+
+
+def test_a_texture_keeps_its_relief_when_it_ages(tmp_path):
+    (tmp_path / "ribs.pat").write_text('w = fbm(freq=12, seed=1).levels(0.3, 0.7)\nmaterial(albedo=mix("#404040", "#c0c0c0", w), roughness=0.6, metallic=0, height=w)\n')
+    f = tmp_path / "a.py"
+    f.write_text('from patina.shape import *\ndef build():\n    m = Model()\n    m.stuff("a", picture="ribs.pat", size=0.2, worn=0.3)\n    m.add("b", box(.2, .2, .2), "a")\n    return m\n')
+    x = load(f).build().meshes[0]
+    F, on = x.skin.evaluate(512).fields, x.skin.measured(512)["coverage"] > 0
+    assert F["albedo"][on][:, 0].std() > .05 and np.asarray(F["height"])[on].std() > 1e-5 and F["normal"][on][:, :2].std() > .02
+
+
+def test_a_recipe_of_ones_own(tmp_path, capsys):
+    f, r = tmp_path / "a.py", tmp_path / "my.pat"
+    assert cli.main(["shape", "solid", "--new", str(r)]) == 0 and cli.main(["shape", "wooden", "--new", str(tmp_path / "x.pat")]) == 1
+    assert "painted" in capsys.readouterr().err
+    r.write_text('base = surface(albedo="#00ff00", roughness=0.5)  # was\nworn = 0.2\nmaterial(base=surface(albedo=mix(base.albedo, "#ff0000", thing.part_mask("lid") * worn), roughness=base.roughness))\n')
+    f.write_text('from patina.shape import *\ndef build():\n    m = Model()\n    m.stuff("a", skin="my.pat", worn=1)\n    m.add("box", box(.2, .1, .1), "a")\n    m.add("lid", box(.1, .1, .02).move(0, 0, .11), "a")\n    return m\n')
+    x = load(f).build().meshes[0]
+    F, m = x.skin.evaluate(256).fields, x.skin.measured(256)
+    lid = (m["coverage"] > 0) & (m["position"][..., 2] > .115)
+    assert np.allclose(F["albedo"][lid][:, :3], (1, 0, 0), atol=.02)          # its base stays, nothing was said about it; worn was
+    r.write_text(r.read_text().replace('"lid"', '"lit"'))
+    assert cli.main(["check", str(f)]) == 1
+    err = capsys.readouterr().err
+    assert "E401" in err and "my.pat:3" in err and "box, lid" in err
+
+
+def test_mistakes():
+    with pytest.raises(SkinError, match="there is no such map"):
+        compile_skin("material(albedo=thing.edge, roughness=1)", "a.pat", ["x"])
+    with pytest.raises(SkinError, match="makes no material"):
+        compile_skin("a = thing.edges", "a.pat", ["x"])
+    with pytest.raises(ShapeError, match="from 0 to 1"):
+        Model().stuff("a", colour="#fff", worn=2)
+    with pytest.raises(ShapeError, match="from 0 to 1"):
+        Model().wear(0.5, rust=-1)
+    assert filled('a = f("#12", 3)  # why\nab = 2\n', a="1") == "a = 1  # why\nab = 2\n"
+
+
+def test_worn_things_in_files_and_pictures(worn, tmp_path):
+    from PIL import Image
+
+    out = tmp_path / "files"
+    assert cli.main(["export", str(worn), "-o", str(out), "--format", "usda+glb", "--size", "128"]) == 0
+    glb = next(out.rglob("*.glb"))
+    raw = glb.read_bytes()
+    j = json.loads(raw[20:20 + int.from_bytes(raw[12:16], "little")])
+    coat = [m["extensions"]["KHR_materials_clearcoat"] for m in j["materials"] if "KHR_materials_clearcoat" in m.get("extensions", {})]
+    assert len(coat) == 1 and "clearcoatTexture" in coat[0]
+    assert read(glb).triangles == load(worn).whole().triangles and len(list(out.rglob("*.dds"))) >= 9
+    assert cli.main(["sheet", str(worn), "-o", str(tmp_path / "a.png"), "--view", "30,20", "--width", "512", "--quick"]) == 0
+    assert np.asarray(Image.open(tmp_path / "a.png").convert("RGB")).std() > 10

@@ -1,0 +1,35 @@
+[
+  {
+    "code": "E213",
+    "span": [
+      1,
+      18,
+      1,
+      19
+    ],
+    "message": "perlin() takes at most 2 positional arguments, got 3",
+    "hint": "signature: perlin(freq=8, seed=0)"
+  },
+  {
+    "code": "E213",
+    "span": [
+      2,
+      27,
+      2,
+      32
+    ],
+    "message": "levels(): argument 'in_lo' is given twice",
+    "hint": "give it once, either by position or by name"
+  },
+  {
+    "code": "E213",
+    "span": [
+      3,
+      5,
+      3,
+      18
+    ],
+    "message": "min() takes two or more values and no keywords",
+    "hint": "write min(a, b)"
+  }
+]

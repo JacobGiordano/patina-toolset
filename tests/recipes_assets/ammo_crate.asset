@@ -1,0 +1,44 @@
+# ammo_crate.asset
+w, d, h, lid_h, bev = 0.60, 0.30, 0.28, 0.07, 0.004
+
+body  = box(size=(w, d, h - lid_h), anchor="bottom_center", bevel=bev, segments=2, material="paint")
+lid   = box(size=(w + 0.006, d + 0.006, lid_h), anchor="bottom_center", bevel=bev, segments=2,
+            material="paint").at(0, 0, h - lid_h)
+ribs  = box(size=(0.02, 0.004, h * 0.5), anchor="bottom_center", material="paint") \
+            .at(-w * 0.3, -d / 2 - 0.002, h * 0.1).array(count=4, step=(w * 0.2, 0, 0)).mirror("y")
+latch = extrude(rounded_rect(size=(0.04, 0.06), r=0.004), depth=0.004, material="steel") \
+            .at(0, -d / 2 - 0.004, h - lid_h - 0.02).rotate(90, 0, 0)
+
+prop = mesh(
+    parts=[body, lid, ribs, latch],
+    uv=atlas(resolution=2048, padding=8),                       # largest texel density that fits
+    bake=["ao", "edge_convex", "edge_concave"],                 # position, normal_ws, ids, coverage always exist
+)
+
+grunge = fbm3d(prop.position, scale=3, octaves=6, seed=2)       # scale: cycles per metre
+chips  = fbm3d(prop.position, scale=45, octaves=4, gain=0.6, seed=5)    # chip outlines, ~2 cm
+paint  = triplanar("tiles/olive_paint.pat", prop.position, prop.normal_ws, scale=0.5)  # metres per tile
+steel  = triplanar("tiles/bare_steel.pat",  prop.position, prop.normal_ws, scale=0.5)
+primer = surface(albedo=mix("#5a2a1c", "#6e3624", grunge), roughness=0.75, metallic=0.0)
+
+# chipped paint along the convex edges (distance in metres), ragged by the chip noise and thinned
+# where the grunge is low; the primer shows as a ring around each chip
+edge      = prop.edge_convex.levels(0.0, 0.012).invert()               # 1 at the edge, 0 at 12 mm
+wear      = edge * 0.8 + chips.levels(0.3, 0.7) * 0.45 + grunge.levels(0.3, 0.7) * 0.2 - 0.25
+wear_mask = wear.smoothstep(0.62, 0.68)
+primer_mask = wear.smoothstep(0.52, 0.58)
+dirt_mask = (1 - prop.ao).levels(0.3, 0.8) * 0.8
+
+material(
+    # an asset's material is an atlas material: heights in metres, no relief, gutter filled
+    base=paint,
+    layers=[
+        layer("primer",      primer, mask=primer_mask, height=subtract(depth=0.0001)),
+        layer("edge_wear",   steel, mask=wear_mask, height=subtract(depth=0.0002)),
+        layer("steel_parts", steel, mask=prop.material_mask("steel"), height=keep()),
+        layer("dirt", surface(albedo="#2b241c", roughness=0.95, metallic=0.0),
+              mask=dirt_mask, height=add(thickness=0.0001)),
+    ],
+)
+
+export(format="usda", profile="remix:fallout4", replaces="mesh_683E86E4F49FBCCE", textures="dds")

@@ -1,0 +1,23 @@
+[
+  {
+    "code": "E204",
+    "span": [
+      1,
+      27,
+      1,
+      41
+    ],
+    "message": "levels(): in_lo takes a fixed value, not a field",
+    "hint": "parameters are fixed per node; to vary something per texel, combine fields with arithmetic or mix(a, b, mask)"
+  },
+  {
+    "code": "E204",
+    "span": [
+      2,
+      25,
+      2,
+      31
+    ],
+    "message": "blur(): sigma takes a number, got the string \"wide\""
+  }
+]

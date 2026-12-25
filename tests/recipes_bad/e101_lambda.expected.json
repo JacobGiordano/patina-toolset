@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E101",
+    "span": [
+      1,
+      10,
+      1,
+      32
+    ],
+    "message": "lambdas are not allowed in recipes",
+    "hint": "use a def with a single return"
+  }
+]

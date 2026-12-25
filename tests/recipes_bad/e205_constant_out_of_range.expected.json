@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E205",
+    "span": [
+      2,
+      12,
+      2,
+      15
+    ],
+    "message": "the constant 5e+09 is outside -1e+09 to 1e+09",
+    "hint": "use a value from -1e+09 to 1e+09"
+  }
+]

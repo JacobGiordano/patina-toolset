@@ -1,0 +1,215 @@
+[
+  {
+    "code": "E217",
+    "span": [
+      77,
+      5,
+      77,
+      18
+    ],
+    "message": "the recipe expands to more than 10000 def calls",
+    "hint": "a def that calls another def twice doubles at each level; call it fewer times or save shared results in a name",
+    "related": [
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          75,
+          16,
+          75,
+          22
+        ],
+        "message": "inside def 'g24'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          72,
+          16,
+          72,
+          22
+        ],
+        "message": "inside def 'g23'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          69,
+          16,
+          69,
+          22
+        ],
+        "message": "inside def 'g22'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          66,
+          16,
+          66,
+          22
+        ],
+        "message": "inside def 'g21'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          63,
+          16,
+          63,
+          22
+        ],
+        "message": "inside def 'g20'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          60,
+          16,
+          60,
+          22
+        ],
+        "message": "inside def 'g19'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          57,
+          16,
+          57,
+          22
+        ],
+        "message": "inside def 'g18'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          54,
+          16,
+          54,
+          22
+        ],
+        "message": "inside def 'g17'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          51,
+          16,
+          51,
+          22
+        ],
+        "message": "inside def 'g16'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          48,
+          16,
+          48,
+          22
+        ],
+        "message": "inside def 'g15'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          45,
+          16,
+          45,
+          22
+        ],
+        "message": "inside def 'g14'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          42,
+          12,
+          42,
+          23
+        ],
+        "message": "inside def 'g13'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          39,
+          16,
+          39,
+          22
+        ],
+        "message": "inside def 'g12'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          36,
+          16,
+          36,
+          22
+        ],
+        "message": "inside def 'g11'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          33,
+          12,
+          33,
+          21
+        ],
+        "message": "inside def 'g10'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          30,
+          12,
+          30,
+          21
+        ],
+        "message": "inside def 'g9'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          27,
+          12,
+          27,
+          21
+        ],
+        "message": "inside def 'g8'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          24,
+          15,
+          24,
+          20
+        ],
+        "message": "inside def 'g7'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          21,
+          15,
+          21,
+          20
+        ],
+        "message": "inside def 'g6'"
+      },
+      {
+        "file": "e217_exponential_empty_def.pat",
+        "span": [
+          18,
+          15,
+          18,
+          20
+        ],
+        "message": "inside def 'g5'"
+      }
+    ]
+  }
+]

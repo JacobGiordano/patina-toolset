@@ -1,0 +1,35 @@
+[
+  {
+    "code": "E210",
+    "span": [
+      1,
+      5,
+      1,
+      10
+    ],
+    "message": "division by zero",
+    "hint": "divide by a non-zero number"
+  },
+  {
+    "code": "E210",
+    "span": [
+      2,
+      7,
+      2,
+      12
+    ],
+    "message": "this number is infinite",
+    "hint": "write a finite number"
+  },
+  {
+    "code": "E210",
+    "span": [
+      3,
+      27,
+      3,
+      32
+    ],
+    "message": "this number is infinite",
+    "hint": "write a finite number"
+  }
+]

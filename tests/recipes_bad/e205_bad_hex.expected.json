@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E205",
+    "span": [
+      1,
+      9,
+      1,
+      17
+    ],
+    "message": "'#12345' is not a colour",
+    "hint": "write colours as \"#rrggbb\", e.g. \"#8f9296\""
+  },
+  {
+    "code": "E205",
+    "span": [
+      2,
+      47,
+      2,
+      56
+    ],
+    "message": "tint(): color '#gg0000' is not a colour",
+    "hint": "write colours as \"#rrggbb\""
+  }
+]

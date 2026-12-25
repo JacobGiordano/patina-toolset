@@ -1,0 +1,12 @@
+[
+  {
+    "code": "E204",
+    "span": [
+      2,
+      5,
+      2,
+      9
+    ],
+    "message": "only a colour field has parts [0], [1], [2]"
+  }
+]

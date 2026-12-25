@@ -1,0 +1,126 @@
+"""What parts are made of. Some are ready to use by name; a model adds its own:
+
+    m.stuff("paint", colour="#7c1f1a", rough=0.35, coat=1)               # a plain colour with a clear coat
+    m.stuff("hull", picture="weathered_paint.pat", size=0.5)             # a texture recipe of yours; one picture covers half a metre
+    m.stuff("door", colour="#c9d6cf", coat=1, worn=0.5, dirt=0.4)        # aged where this very shape is knocked, touched and never wiped
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+
+from patina.model.looks import Look
+from patina.shape.net import ShapeError
+from patina.shape.skin import FOLDER, Wear, filled
+
+
+def linear(colour) -> tuple[float, float, float]:
+    """"#rrggbb" (as on a screen) or three linear numbers from 0 to 1 -> linear."""
+    if isinstance(colour, str):
+        h = colour.lstrip("#")
+        if len(h) != 6 or any(c not in "0123456789abcdefABCDEF" for c in h):
+            raise ShapeError(f'colour {colour!r}: write it as "#rrggbb"')
+        c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
+    c = tuple(float(x) for x in colour)
+    if len(c) != 3 or min(c) < 0 or max(c) > 1:
+        raise ShapeError(f"colour {colour!r}: three numbers from 0 to 1, or \"#rrggbb\"")
+    return c
+
+
+def stuff(name: str, colour=None, rough: float = 0.5, metal: float = 0.0, coat: float = 0.0, clear: float = 0.0, glow: float = 0.0, picture=None, size=1.0, two_sided: bool = False,
+          worn: float | None = None, dirt: float | None = None, dust: float | None = None, rust: float | None = None, under: str | None = None, skin=None, pixel: float | None = None, seed: int = 0,
+          doc: str = "", base: Path | None = None) -> Look:
+    """A material. colour: "#rrggbb" or linear (r, g, b); rough: 0 a mirror, 1 chalk; metal: 1 for bare metal; coat: 1 = a clear glossy layer on top (car paint, varnish);
+    clear: glass, the share of the light that goes straight through; glow: it shines by itself, 1 = like a sunlit wall. picture: a .pat recipe instead of a plain
+    colour; size: metres that one picture covers, one number or (across, down). two_sided: a single sheet that is seen from both sides.
+    worn, dirt, dust, rust: how it has aged, each from 0 (new) to 1 (a wreck); it gets a picture of its own that follows this very shape: chips and scratches on edges
+    and what sticks out, dirt in hollows and round bolts, dust on what lies open to the sky. under: what shows where the surface has come off, "#rrggbb" or another
+    stuff; paint with a coat has steel under it, anything else shows more of itself. skin: a recipe of your own that knows the shape
+    (`patina shape painted --new my.pat` writes one to start from; its lines worn, dirt, base .. get what is said here). pixel: metres that one pixel of that picture
+    covers; seed: the same wear in other places."""
+    for k, v in {"rough": rough, "metal": metal, "coat": coat, "clear": clear, "worn": worn or 0, "dirt": dirt or 0, "dust": dust or 0, "rust": rust or 0}.items():
+        if not 0 <= v <= 1:
+            raise ShapeError(f"stuff {name}: {k}={v}, from 0 to 1")
+    s = (float(size),) * 2 if np.isscalar(size) else tuple(float(x) for x in size)
+    if min(s) <= 0:
+        raise ShapeError(f"stuff {name}: size={size}; metres that one picture covers")
+    path = None
+    if picture is not None:
+        path = Path(picture)
+        path = path if path.is_absolute() else (base or Path.cwd()) / path
+        if not path.is_file():
+            raise ShapeError(f"stuff {name}: there is no file {path}")
+        if colour is not None:
+            raise ShapeError(f"stuff {name}: give it a picture or a colour, not both; tint the part instead: part.tint((r, g, b))")
+        path = path.resolve()
+    elif colour is None and skin is None:
+        raise ShapeError(f"stuff {name}: give it a colour or a picture")
+    said = [k for k, v in (("base", colour if picture is None else picture), ("under", under), ("worn", worn), ("dirt", dirt), ("dust", dust), ("rust", rust)) if v is not None]
+    if skin is not None:
+        skin = Path(skin) if Path(skin).is_absolute() else (base or Path.cwd()) / skin
+        if not skin.is_file():
+            raise ShapeError(f"stuff {name}: there is no file {skin}")
+    aged = None if all(x is None for x in (worn, dirt, dust, rust, skin)) else Wear(worn or 0.0, dirt or 0.0, dust or 0.0, rust or 0.0, under, seed, skin, pixel, True, tuple(said))
+    if aged is None and under is not None:
+        aged = Wear(under=under, given=False)
+    return Look(name, doc, s, "tiles", None, two_sided, path, None if path else (linear("#808080" if colour is None else colour), float(rough), float(metal)), None, float(coat), float(clear), float(glow), aged)
+
+
+def skin_text(k: Look, look, chip: float, big: float) -> tuple[str, Path]:
+    """The recipe of an aged stuff, and the file whose folder its names start from. look: finds other stuffs by name."""
+    w = k.wear
+
+    def one(x: Look) -> str:
+        if x.plain is None:
+            return f'triplanar("{x.file.as_posix()}", thing.position, thing.normal_ws, scale={x.size[0]:g})'
+        (r, g, b), rough, metal = x.plain
+        return f"surface(albedo=color({r:.5g}, {g:.5g}, {b:.5g}), roughness={rough:g}, metallic={metal:g}, height=0)"
+
+    metal = k.plain is not None and k.plain[2] > 0.5
+    under = w.under or ("steel" if k.coat and not metal else None)
+    kind = "painted" if under else "bare" if metal else "solid"
+    lines = {"base": one(k), "worn": f"{w.worn:g}", "dirt": f"{w.dirt:g}", "dust": f"{w.dust:g}", "rust": f"{w.rust:g}", "chip": f"{chip:.5f}", "big": f"{big:.3f}", "s": w.seed * 100}
+    if under is not None:
+        lines["under"] = one(stuff("under", under, 0.5) if under.startswith("#") else look(under))
+    file = w.skin or FOLDER / f"{kind}.pat"
+    if w.skin is not None:
+        lines = {n: v for n, v in lines.items() if n in w.said or n in ("chip", "big", "s")}
+    return filled(file.read_text(encoding="utf-8"), w.skin is None, **lines), file
+
+
+READY: dict[str, Look] = {s.name: s for s in (
+    stuff("grey", "#8c8c8a", 0.55, doc="plain grey, for what has no material yet"),
+    stuff("paint", "#8f2219", 0.38, coat=1, doc="red paint under a clear coat"),
+    stuff("paint_white", "#d9d8d2", 0.4, coat=1, doc="white paint under a clear coat"),
+    stuff("paint_dark", "#23272b", 0.4, coat=0.8, doc="nearly black paint under a clear coat"),
+    stuff("enamel", "#5f6b4e", 0.55, under="steel", doc="dull green machine paint"),
+    stuff("steel", "#a5a6a8", 0.34, 1, doc="bare brushed steel"),
+    stuff("cast", "#7d7e80", 0.6, 1, doc="rough cast iron or aluminium"),
+    stuff("dark_steel", "#58595d", 0.4, 1, doc="blackened steel, screws"),
+    stuff("chrome", "#d6d7d8", 0.06, 1, doc="polished chrome"),
+    stuff("aluminium", "#c9cacb", 0.3, 1, doc="light metal, wheels, frames"),
+    stuff("brass", "#c9a04e", 0.28, 1, doc="brass"),
+    stuff("copper", "#b8704f", 0.3, 1, doc="copper"),
+    stuff("gold", "#e2b23f", 0.2, 1, doc="gold"),
+    stuff("plastic", "#1f2022", 0.5, doc="black plastic"),
+    stuff("plastic_grey", "#6d6f72", 0.5, doc="grey plastic"),
+    stuff("rubber", "#161616", 0.85, doc="black rubber: tyres, seals, hoses"),
+    stuff("leather", "#3b2a20", 0.6, doc="brown leather"),
+    stuff("cloth", "#3d4046", 0.95, doc="dark cloth"),
+    stuff("wood", "#7a5433", 0.6, doc="plain wood"),
+    stuff("glass", "#0c1112", 0.02, clear=0.85, doc="clear glass"),
+    stuff("glass_dark", "#050607", 0.02, clear=0.45, doc="dark window glass"),
+    stuff("lens_red", "#a80d08", 0.05, clear=0.35, doc="red lamp glass"),
+    stuff("lens_amber", "#d2660a", 0.05, clear=0.35, doc="orange lamp glass"),
+    stuff("lens_clear", "#cfd6da", 0.03, clear=0.8, doc="clear lamp glass"),
+    stuff("mirror", "#e6e7e8", 0.02, 1, doc="a mirror; the bowl of a lamp"),
+    stuff("lit", "#fff0d0", 0.5, glow=3, doc="a lamp that is on"),
+    stuff("dark", "#060606", 0.95, doc="the inside of dark rooms behind openings"),
+)}
+
+
+__all__ = ["READY", "linear", "replace", "skin_text", "stuff"]

@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E208",
+    "span": [
+      7,
+      36,
+      7,
+      51
+    ],
+    "message": "mask_of(\"rust\") names a later layer",
+    "hint": "layer 'rust' comes after 'paint'; move it below 'paint' in the layers list"
+  },
+  {
+    "code": "E208",
+    "span": [
+      8,
+      34,
+      8,
+      49
+    ],
+    "message": "layer 'rust' reads its own mask with mask_of()",
+    "hint": "a layer can only read layers below it"
+  }
+]

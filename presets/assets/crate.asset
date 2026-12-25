@@ -1,0 +1,172 @@
+# crate.asset: a steel military ammunition crate in worn olive-drab paint (library recipe).
+# 0.60 x 0.33 x 0.32 m on two skids; a lid with an overhanging lip, two lever latches on the front,
+# folding bar handles on both ends, stamped stiffening ribs, a sprayed yellow identification band.
+# Units are metres, +Z up, front is -Y.
+#
+# Wear story (each its own mask, every mask from 3D noise or mesh maps, so nothing follows the UV islands):
+#   paint      matte olive drab, thicker and thinner patches, sun-faded and chalky on the lid
+#   stencil    pale yellow sprayed band, rubbed thin where hands and boots go
+#   scuffs     fans of fine hairline scratches on the flat faces, more on the lid and the front
+#   primer     red-oxide ring around every chip
+#   chips      bare steel, concentrated on exposed corners, the lid edge, skids and the handles;
+#              old chips have rusted brown, fresh ones are bright
+#   dust       pale dust in the concave corners and on the up-facing faces
+#   grime      dark grime under the lid lip and in occluded corners, short streaks running down
+seed = 3
+w, d, h = 0.60, 0.33, 0.32          # outer size of the body (without skids, lid lip, handles)
+skid_h  = 0.025                      # skid height: the body sits on them
+lid_h   = 0.075
+lip     = 0.006                      # lid overhang
+bev     = 0.004
+body_h  = h - lid_h - skid_h
+z_lid   = skid_h + body_h            # bottom of the lid
+
+# ---- geometry -----------------------------------------------------------------------------------
+body  = box(size=(w, d, body_h), anchor="bottom_center", bevel=bev, segments=2, material="paint") \
+            .at(0, 0, skid_h)
+lid   = box(size=(w + 2 * lip, d + 2 * lip, lid_h), anchor="bottom_center", bevel=bev, segments=2,
+            material="paint").at(0, 0, z_lid)
+panel = box(size=(w - 0.10, d - 0.10, 0.008), anchor="bottom_center", bevel=0.003, segments=2,
+            material="paint").at(0, 0, h)                       # stamped raised panel on the lid
+skids = box(size=(w - 0.02, 0.05, skid_h + 0.002), anchor="bottom_center", bevel=0.003, segments=2,
+            material="paint").at(0, -d / 2 + 0.05, 0).mirror("y")
+ribs  = box(size=(0.03, 0.006, body_h - 0.03), anchor="bottom_center", bevel=0.002, segments=2,
+            material="paint").at(-w / 2 + 0.07, -d / 2 - 0.002, skid_h + 0.015).mirror("x").mirror("y")
+end_rib = box(size=(0.006, d - 0.12, 0.03), anchor="bottom_center", bevel=0.002, segments=2,
+              material="paint").at(w / 2 + 0.002, 0, skid_h + 0.03).mirror("x")
+
+# latches: a hinge barrel on the lid, a lever plate down onto the body, a keeper on the body
+latch_plate = extrude(rounded_rect(size=(0.045, 0.075), r=0.006), depth=0.005, material="paint") \
+                  .rotate(90, 0, 0).at(-0.17, -d / 2 - 0.003, z_lid - 0.045).mirror("x")
+latch_hinge = cylinder(radius=0.007, height=0.05, segments=24, material="paint") \
+                  .rotate(0, 90, 0).at(-0.195, -d / 2 - lip - 0.004, z_lid + 0.03).mirror("x")
+keeper      = box(size=(0.03, 0.008, 0.012), anchor="center", bevel=0.002, segments=1, material="paint") \
+                  .at(-0.17, -d / 2 - 0.008, z_lid - 0.05).mirror("x")
+
+# folding handles on the ends: two mounts and a round bar bent into a U
+mounts = box(size=(0.012, 0.03, 0.04), anchor="center", bevel=0.002, segments=1, material="paint") \
+             .at(w / 2 + 0.006, -0.075, z_lid - 0.06).mirror("y").mirror("x")
+handle = sweep(circle(r=0.0065, segments=20),
+               [(w / 2 + 0.006, -0.075, z_lid - 0.06), (w / 2 + 0.045, -0.075, z_lid - 0.065),
+                (w / 2 + 0.045, 0.075, z_lid - 0.065), (w / 2 + 0.006, 0.075, z_lid - 0.06)],
+               fillet=0.012, fillet_segments=4, material="steel").mirror("x")
+
+prop = mesh(
+    parts=[body, lid, panel, skids, ribs, end_rib, latch_plate, latch_hinge, keeper, mounts, handle],
+    uv=atlas(resolution=2048, padding=8),                    # largest density that fits (about 970 px/m)
+    bake=["ao", "edge_convex", "edge_concave"],
+    ao_distance=0.12, edge_max=0.05,
+)
+
+# ---- mesh-space helpers ---------------------------------------------------------------------------
+P  = split_vec3(prop.position)                 # metres
+N  = split_vec3(prop.normal_ws)
+up     = N.z.smoothstep(0.55, 0.9)              # faces looking up: dust, sun fade
+down   = (0 - N.z).smoothstep(0.4, 0.9)         # faces looking down: under the lid lip
+front  = (0 - N.y).smoothstep(0.85, 0.95)       # the -Y face (stencil)
+
+def nz(scale, seed, octaves=5, gain=0.5, lo=0.3, hi=0.7):
+    """fbm3d stretched to about 0..1."""
+    return fbm3d(prop.position, scale=scale, octaves=octaves, gain=gain, seed=seed).levels(lo, hi)
+
+# how exposed a spot is to knocks: corners of the box, the lid's top edge, the skids and the bottom rim,
+# the handles and latches; flat middles of the faces get almost nothing
+ex      = abs(P.x).smoothstep(w / 2 - 0.07, w / 2)
+ey      = abs(P.y).smoothstep(d / 2 - 0.06, d / 2)
+etop    = P.z.smoothstep(h - 0.05, h)
+ebot    = 1 - P.z.smoothstep(0.0, 0.05)
+corner  = max(max(ex * ey, ex * etop), max(ey * etop, ex * ebot))
+gripped = prop.part_mask("handle") + prop.part_mask("latch_hinge") + prop.part_mask("keeper")
+expose  = clamp(0.15 + corner * 0.7 + etop * 0.25 + ebot * 0.35 + gripped * 0.8, 0, 1)
+
+# ---- paint tone: thicker and thinner coats, sun-faded and chalky on the lid ------------------------
+coat   = nz(2.5, 11, octaves=4)                 # blotches about a face across
+mottle = nz(9, 12, octaves=4)
+fade   = clamp(up * 0.7 + nz(1.5, 13, octaves=3) * 0.35, 0, 1)
+paint  = triplanar("tiles/od_paint.pat", prop.position, prop.normal_ws, scale=0.5)
+od = surface(
+    albedo    = paint.albedo * (0.90 + 0.14 * coat + 0.06 * mottle),
+    roughness = paint.roughness + 0.05 * (coat - 0.5),
+    metallic  = 0.0,
+    height    = paint.height,
+)
+faded = surface(albedo=mix(paint.albedo, "#6b6b55", 0.42) * (0.95 + 0.1 * mottle), roughness=0.80)
+
+# ---- marking: one sprayed yellow identification band around the body (no lettering) ----------------
+bz0, bz1 = skid_h + 0.150, skid_h + 0.170
+side = 1 - abs(N.z).smoothstep(0.3, 0.5)                    # walls only, not lid top or bottom
+band = (P.z - bz0).smoothstep(0, 0.0005) * (bz1 - P.z).smoothstep(0, 0.0005) * side
+spray = nz(40, 23, octaves=5, gain=0.75)
+stencil_mask = band * (0.55 + 0.45 * nz(20, 24, octaves=3)).smoothstep(0.35, 0.6) * spray.smoothstep(0.2, 0.4)
+stencil = surface(albedo=mix("#b8a25a", "#9d8a4c", mottle), roughness=0.72)
+
+# ---- scratches on the flat faces (tile of hairline fans), more on the lid and the front -------------
+scr  = split(triplanar("tiles/scratch_masks.pat", prop.position, prop.normal_ws, scale=0.5).albedo)
+where_scr = clamp(0.35 + up * 0.5 + front * 0.25 + nz(3, 25, octaves=3) * 0.4 - 0.3, 0, 1)
+scuff = surface(albedo=mix(paint.albedo, "#77775f", 0.55), roughness=0.58)
+rub   = surface(albedo=paint.albedo * 1.08, roughness=0.50)
+
+# ---- chips: broken runs along exposed edges, a few knocks in the open --------------------------------
+edge   = prop.edge_convex.levels(0.0, 0.006).invert()          # 1 on a convex edge, 0 at 6 mm
+runs   = nz(7, 31, octaves=4).smoothstep(0.35, 0.75)            # chips come in runs along an edge
+grain  = nz(70, 32, octaves=4, gain=0.65)                      # chip outlines
+knocks = worley3d(prop.position, scale=45, seed=33)
+dings  = knocks.f1.levels(0.0, 0.25).invert() * knocks.id.smoothstep(0.93, 0.95) * (1 - up * 0.5)
+field  = edge * (0.1 + 0.9 * expose) * (0.25 + 0.75 * runs) + grain * 0.35 + dings * 0.6 \
+         + gripped * nz(25, 34, octaves=3) * 0.5
+chip_m   = field.smoothstep(0.70, 0.73)
+primer_m = field.smoothstep(0.675, 0.70) * nz(30, 36, octaves=3).smoothstep(0.35, 0.55)
+old      = nz(10, 35, octaves=3).smoothstep(0.55, 0.7)         # some old chips have rusted
+steel    = triplanar("tiles/bare_steel.pat", prop.position, prop.normal_ws, scale=0.25)
+rustt    = triplanar("tiles/rust.pat", prop.position, prop.normal_ws, scale=0.25)
+primer   = surface(albedo=mix("#4e2c22", "#5f3a2c", mottle), roughness=0.78)
+# paint rubbed thin (not through) along edges: lighter, a little glossier, wider than the chips
+thin_m   = (edge * (0.2 + 0.8 * expose) * (0.4 + 0.6 * runs) + grain * 0.3).smoothstep(0.42, 0.6)
+thin     = surface(albedo=mix(paint.albedo, "#7a7b62", 0.45), roughness=0.55)
+
+# ---- weathering: faint rain streaks down the sides and pale water spots ---------------------------
+wash   = fbm3d(vec3(P.x, P.y, P.z * 0.08), scale=70, octaves=4, gain=0.6, seed=37).levels(0.3, 0.7)
+side   = 1 - abs(N.z).smoothstep(0.3, 0.7)
+wash_m = (wash.smoothstep(0.55, 0.85) * side * (0.4 + 0.6 * nz(5, 38, octaves=3))) * 0.45
+spots  = worley3d(prop.position, scale=120, seed=39)
+spot_m = spots.f1.levels(0.0, 0.3).invert() * spots.id.smoothstep(0.85, 0.9) * nz(6, 40, octaves=3).smoothstep(0.4, 0.6)
+
+# ---- dust and grime ---------------------------------------------------------------------------------
+crevice = prop.edge_concave.levels(0.0, 0.012).invert()
+occl    = (1 - prop.ao).levels(0.15, 0.6)
+dust_f  = crevice * 0.7 + occl * 0.5 + nz(30, 42, octaves=4) * 0.25 - 0.2
+dgrain  = nz(50, 47, octaves=5, gain=0.8)                    # grain down to 2-3 mm: dust is granular, never a smudge
+dust_m  = (dust_f + (dgrain - 0.5) * 0.5).smoothstep(0.3, 0.6)
+film_m  = up * (nz(4, 41, octaves=4) * 0.8 + (dgrain - 0.5) * 0.15).smoothstep(0.3, 0.9)  # thin dry film on top
+dust    = surface(albedo=mix("#8a8068", "#9c927a", nz(20, 43, octaves=3)), roughness=0.93)
+streak  = fbm3d(vec3(P.x, P.y, P.z * 0.07), scale=60, octaves=3, seed=44).levels(0.45, 0.75)
+below_lip = (z_lid - P.z).smoothstep(0.0, 0.01) * (1 - (z_lid - P.z).smoothstep(0.03, 0.14)) * (1 - up)
+grime_f = occl * 0.55 + down * 0.6 + below_lip * streak * 0.6 + crevice * 0.25 + (nz(12, 45, octaves=4) - 0.5) * 0.4
+grime_m = (grime_f + (nz(45, 48, octaves=5, gain=0.8) - 0.5) * 0.35).smoothstep(0.3, 0.75)
+grime   = surface(albedo=mix("#2c2a22", "#3b372b", nz(16, 46, octaves=3)), roughness=0.88)
+# mud and dust kicked up from the ground: the bottom 10 cm, ragged upper edge
+low     = 1 - P.z.smoothstep(0.0, 0.11)
+splash_m = (low * 0.9 + (nz(14, 49, octaves=5, gain=0.6) - 0.5) * 0.6 + (dgrain - 0.5) * 0.35).smoothstep(0.45, 0.7) * (1 - up)
+splash  = surface(albedo=mix("#5a5040", "#6d634f", nz(25, 50, octaves=3)), roughness=0.9)
+
+material(
+    base=od,
+    layers=[
+        layer("faded", faded, mask=fade.smoothstep(0.45, 0.95) * 0.6),
+        layer("wash", surface(albedo=paint.albedo * 0.8, roughness=0.72), mask=wash_m),
+        layer("spots", surface(albedo=mix(paint.albedo, "#8a8a72", 0.35), roughness=0.78), mask=spot_m * 0.6),
+        layer("stencil", stencil, mask=stencil_mask, height=add(thickness=0.00003)),
+        layer("rub", rub, mask=scr.b * where_scr * 0.6),
+        layer("scuffs", scuff, mask=scr.r * where_scr * 0.85),
+        layer("thin", thin, mask=thin_m * 0.8),
+        layer("primer", primer, mask=primer_m + scr.g * where_scr * 0.6, height=subtract(depth=0.00006)),
+        layer("chips", steel, mask=chip_m, height=subtract(depth=0.00015)),
+        layer("rust", rustt, mask=chip_m * old * field.smoothstep(0.73, 0.80), height=keep()),
+        layer("dust_film", dust, mask=film_m * 0.25),
+        layer("dust", dust, mask=dust_m * 0.75, height=add(thickness=0.00005)),
+        layer("splash", splash, mask=splash_m * 0.55, height=add(thickness=0.00004)),
+        layer("grime", grime, mask=grime_m * 0.75),
+    ],
+)
+
+export(format="usda+glb", profile="remix:fallout4", textures="dds")

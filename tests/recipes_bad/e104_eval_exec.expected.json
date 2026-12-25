@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E104",
+    "span": [
+      1,
+      5,
+      1,
+      9
+    ],
+    "message": "'eval' is a reserved name",
+    "hint": "recipes are never executed as Python; there is no eval/exec"
+  },
+  {
+    "code": "E104",
+    "span": [
+      2,
+      1,
+      2,
+      5
+    ],
+    "message": "'exec' is a reserved name",
+    "hint": "recipes are never executed as Python; there is no eval/exec"
+  }
+]

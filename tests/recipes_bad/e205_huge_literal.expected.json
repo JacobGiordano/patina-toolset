@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E205",
+    "span": [
+      2,
+      12,
+      2,
+      413
+    ],
+    "message": "this whole number is too large",
+    "hint": "use a number from -9007199254740992 to 9007199254740992"
+  }
+]

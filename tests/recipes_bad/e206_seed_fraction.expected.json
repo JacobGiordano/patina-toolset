@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E206",
+    "span": [
+      1,
+      8,
+      1,
+      11
+    ],
+    "message": "seed must be a whole number, got 4.5",
+    "hint": "use 4"
+  }
+]

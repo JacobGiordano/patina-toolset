@@ -1,0 +1,51 @@
+#usda 1.0
+(
+    upAxis = "Z"
+    metersPerUnit = 0.0142857142857
+    doc = "golden test"
+)
+
+over "RootNode"
+{
+    over "Looks"
+    {
+        # Replaces the game material with this key on every object that uses it.
+        def Material "mat_6A9474D3CF7EFDE1"
+        {
+            token outputs:mdl:displacement.connect = </RootNode/Looks/mat_6A9474D3CF7EFDE1/Shader.outputs:out>
+            token outputs:mdl:surface.connect = </RootNode/Looks/mat_6A9474D3CF7EFDE1/Shader.outputs:out>
+            token outputs:mdl:volume.connect = </RootNode/Looks/mat_6A9474D3CF7EFDE1/Shader.outputs:out>
+
+            def Shader "Shader"
+            {
+                uniform token info:implementationSource = "sourceAsset"
+                uniform asset info:mdl:sourceAsset = @AperturePBR_Opacity.mdl@
+                uniform token info:mdl:sourceAsset:subIdentifier = "AperturePBR_Opacity"
+                asset inputs:diffuse_texture = @./textures/painted_metal_albedo.dds@ (
+                    colorSpace = "auto"
+                )
+                asset inputs:reflectionroughness_texture = @./textures/painted_metal_roughness.dds@ (
+                    colorSpace = "auto"
+                )
+                asset inputs:metallic_texture = @./textures/painted_metal_metallic.dds@ (
+                    colorSpace = "auto"
+                )
+                asset inputs:normalmap_texture = @./textures/painted_metal_normal.dds@ (
+                    colorSpace = "auto"
+                )
+                int inputs:encoding = 0
+                asset inputs:height_texture = @./textures/painted_metal_height.dds@ (
+                    colorSpace = "auto"
+                )
+                float inputs:displace_in = 0.0154
+                float inputs:displace_out = 0.0
+                bool inputs:enable_emission = 1
+                asset inputs:emissive_mask_texture = @./textures/painted_metal_emissive.dds@ (
+                    colorSpace = "auto"
+                )
+                float inputs:emissive_intensity = 3.5
+                token outputs:out
+            }
+        }
+    }
+}

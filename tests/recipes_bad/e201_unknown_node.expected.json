@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E201",
+    "span": [
+      1,
+      5,
+      1,
+      10
+    ],
+    "message": "unknown node 'perln'",
+    "hint": "did you mean 'perlin'? signature: perlin(freq=8, seed=0)"
+  },
+  {
+    "code": "E201",
+    "span": [
+      2,
+      5,
+      2,
+      20
+    ],
+    "message": "unknown node 'levles'",
+    "hint": "did you mean 'levels'? signature: levels(x, in_lo=0, in_hi=1, gamma=1, out_lo=0, out_hi=1)"
+  }
+]

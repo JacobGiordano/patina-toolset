@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E207",
+    "span": [
+      1,
+      8,
+      1,
+      20
+    ],
+    "message": "below is read outside a layer",
+    "hint": "use it in a value that goes into layer(..., mask=...) of material(...)"
+  }
+]

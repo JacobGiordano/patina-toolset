@@ -1,0 +1,7 @@
+[
+  {
+    "code": "E209",
+    "message": "the recipe has no material(...)",
+    "hint": "add material(base=..., layers=[...]) at the end, or render one value with --output NAME"
+  }
+]

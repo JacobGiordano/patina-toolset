@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patina</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <button id="recipe" class="recipe" aria-haspopup="true" aria-expanded="false" title="Open another recipe"><span id="name">Patina</span><i class="down"></i></button>
+  <p id="status" role="status"><i class="dot"></i><span></span></p>
+  <button id="undo" title="Back to the version before (Ctrl+Z)">Undo</button>
+  <button id="redo" title="Forward again (Ctrl+Shift+Z)">Redo</button>
+  <button id="export" class="main">Export ...</button>
+</header>
+
+<main>
+  <section id="stage" aria-label="Picture of the material">
+    <canvas id="view" tabindex="0" aria-label="The material. Drag to move it, scroll to zoom, click a spot to see what it is made of and to write to the agent about it."></canvas>
+    <canvas id="model" tabindex="0" hidden aria-label="The model. Drag to turn it, hold Shift to move along, scroll to zoom, click a spot to see what it is and to write to the agent about it."></canvas>
+    <div id="tile" hidden></div>
+    <div id="pins"></div>
+    <div class="bar top">
+      <div class="set of-model" role="group" aria-label="Seen from">
+        <button data-side="25,8" title="From the front, a little from the right">Front</button><button data-side="90,8" title="From its right side">Side</button><button data-side="205,18" title="From behind">Back</button><button data-side="25,62" title="From above">Above</button>
+      </div>
+      <div class="set of-material" role="group" aria-label="Shape">
+        <button data-mode="flat" aria-pressed="true" title="From straight above">Flat</button><button data-mode="ball" aria-pressed="false" title="On a ball: the outline shows the relief">Ball</button><button data-mode="floor" aria-pressed="false" title="As a floor or wall seen at an angle, as in a game. Drag to look from elsewhere, hold Shift to move along">Floor</button>
+      </div>
+      <label class="pick">Show <select id="map">
+        <option value="lit">finished material</option><option value="clay" hidden>shape only, grey</option><option value="colour">colour only</option><option value="roughness">roughness (white = dull)</option>
+        <option value="metal">metal (white = metal)</option><option value="height">height (white = high)</option><option value="normal">normal map</option>
+        <option value="shading">shading in hollows</option><option value="glow">glow</option><option value="opacity">opacity</option></select></label>
+      <div class="set" role="group" aria-label="Compare">
+        <span class="word">Compare with</span><button id="with-original" class="of-material" aria-pressed="false">original</button><button id="with-before" aria-pressed="false">version before</button>
+      </div>
+      <p id="how"><span>Drag to move, scroll to zoom. <b>Click a spot</b> to see what it is made of, or to tell the agent about it.</span></p>
+    </div>
+    <div id="wipe" hidden><i></i><b id="left">Original</b><b id="right">Now</b></div>
+    <div id="empty" hidden><h1>No picture yet</h1><p></p></div>
+    <div id="boxes"><div id="mistake" role="alert" hidden></div><div id="undone" role="alert" hidden></div><div id="offer" role="status" hidden></div></div>
+    <form id="spot" hidden>
+      <button type="button" class="close" title="Close" aria-label="Close">&times;</button>
+      <div id="spot-is"></div>
+      <textarea id="spot-text" rows="2" placeholder="Tell the agent about this spot" aria-label="Tell the agent about this spot"></textarea>
+      <button class="main">Send</button>
+    </form>
+    <div id="toast" role="status"></div>
+    <div class="bar bottom">
+      <div class="set zoom" role="group" aria-label="Zoom">
+        <button id="out" title="Smaller">&minus;</button><output id="percent" title="100% is one pixel of the screen for each pixel of the material">100%</output><button id="in" title="Larger">+</button>
+        <button data-look="fit" title="One tile, inside the thin line; around it, how it goes on">Whole tile</button><button data-look="repeat" class="flat-only" title="Does the pattern give itself away?">Repeated 3 x 3</button><button data-look="full" class="flat-only" title="One pixel of the screen for each pixel of the material">Full size</button>
+      </div>
+      <div class="light">
+        <label title="Brightness of the picture. It does not change the material.">Brightness <input id="bright" type="range" min="-2" max="2" step="0.05" value="0"></label>
+        <div class="lamp"><span>Light</span><div id="pad" tabindex="0" role="slider" aria-label="Where the light comes from" aria-valuetext="upper left" title="Drag: where the light comes from. Near the rim it falls in low and shows the relief."><i></i></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="below">
+    <div id="talk" aria-label="You and the agent">
+      <ol id="notes" aria-live="polite"></ol>
+      <form id="say"><input id="say-text" type="text" autocomplete="off" aria-label="Write to the agent"><button>Send</button><span id="agent"></span></form>
+    </div>
+    <ol id="versions" aria-label="Versions"></ol>
+  </section>
+
+  <aside>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-values" aria-selected="true" aria-controls="values">Values</button>
+      <button role="tab" id="tab-text" aria-selected="false" aria-controls="text">Recipe text</button>
+      <input id="find" type="search" placeholder="Find a value" aria-label="Find a value">
+    </div>
+    <div id="values" role="tabpanel" aria-labelledby="tab-values"></div>
+    <div id="text" role="tabpanel" aria-labelledby="tab-text" hidden></div>
+  </aside>
+</main>
+
+<div id="recipes" popover="manual">
+  <label class="check"><input id="follow" type="checkbox"> Jump to whichever recipe is being changed</label>
+  <input id="find-recipe" type="search" placeholder="Find a recipe" aria-label="Find a recipe">
+  <ul></ul>
+</div>
+
+<dialog id="export-box">
+  <form method="dialog">
+    <h2>Export</h2>
+    <fieldset><legend>Size</legend><div class="set" id="export-size">
+      <label><input type="radio" name="size" value="1024">1K</label><label><input type="radio" name="size" value="2048" checked>2K</label>
+      <label><input type="radio" name="size" value="4096">4K</label><label><input type="radio" name="size" value="8192">8K</label></div></fieldset>
+    <label>As <select id="export-as"></select></label>
+    <label id="export-normal">Normal map for <select><option value="gl">Blender, Unity, Godot (OpenGL)</option><option value="dx">Unreal and most games (DirectX)</option></select></label>
+    <label id="export-key" hidden><span></span> <input type="text" spellcheck="false" autocomplete="off" placeholder="16 characters, as Remix shows them"></label>
+    <label>Folder <input id="export-folder" type="text" spellcheck="false"></label>
+    <p id="export-news" role="status"></p>
+    <div class="row"><button value="close">Close</button><button id="export-go" class="main" value="go">Export</button></div>
+  </form>
+</dialog>
+<input id="file" type="file" accept=".png,.jpg,.jpeg,.webp,.tga,.bmp,.tif,.tiff,.dds" hidden>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

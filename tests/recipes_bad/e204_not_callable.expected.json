@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E204",
+    "span": [
+      2,
+      5,
+      2,
+      6
+    ],
+    "message": "'n' is a Gray field, not a node or def",
+    "hint": "only nodes and defs can be called"
+  },
+  {
+    "code": "E204",
+    "span": [
+      3,
+      5,
+      3,
+      11
+    ],
+    "message": "'levels' is a node; call it: levels(...)",
+    "hint": "signature: levels(x, in_lo=0, in_hi=1, gamma=1, out_lo=0, out_hi=1)"
+  }
+]

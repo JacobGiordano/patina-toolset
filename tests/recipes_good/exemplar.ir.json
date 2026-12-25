@@ -1,0 +1,106 @@
+{
+  "patina_ir": 1,
+  "kind": "material",
+  "seed": 42,
+  "wrap": true,
+  "nodes": [
+    {
+      "id": "n0",
+      "type": "perlin",
+      "version": 1,
+      "params": {
+        "freq": 8,
+        "seed": 1
+      },
+      "inputs": {},
+      "src": [
+        4,
+        9,
+        4,
+        31
+      ]
+    },
+    {
+      "id": "n1",
+      "type": "levels",
+      "version": 1,
+      "params": {
+        "in_lo": 0.35,
+        "in_hi": 0.65,
+        "gamma": 1.0,
+        "out_lo": 0.0,
+        "out_hi": 1.0
+      },
+      "inputs": {
+        "x": "n0.out"
+      },
+      "src": [
+        5,
+        9,
+        5,
+        32
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "blur",
+      "version": 1,
+      "params": {
+        "sigma": 0.004
+      },
+      "inputs": {
+        "x": "n1.out"
+      },
+      "src": [
+        6,
+        9,
+        6,
+        32
+      ]
+    },
+    {
+      "id": "n3",
+      "type": "perlin",
+      "version": 1,
+      "params": {
+        "freq": 64,
+        "seed": 2
+      },
+      "inputs": {},
+      "src": [
+        7,
+        9,
+        7,
+        32
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "levels",
+      "version": 1,
+      "params": {
+        "in_lo": 0.2,
+        "in_hi": 0.8,
+        "gamma": 1.4,
+        "out_lo": 0.0,
+        "out_hi": 1.0
+      },
+      "inputs": {
+        "x": "n3.out"
+      },
+      "src": [
+        7,
+        9,
+        7,
+        72
+      ]
+    }
+  ],
+  "outputs": {},
+  "names": {
+    "base": "n0.out",
+    "crisp": "n1.out",
+    "soft": "n2.out",
+    "grain": "n4.out"
+  }
+}

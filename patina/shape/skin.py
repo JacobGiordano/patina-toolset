@@ -1,0 +1,312 @@
+"""A texture made for this very shape: one picture for all parts of a stuff, unwrapped, whose recipe can ask what the shape is like at each place.
+
+    thing.position   thing.normal_ws        metres, and which way the surface looks (+z up): for fbm3d, worley3d, scratches3d, triplanar
+    thing.edges      0 on a face, about 0.7 along an edge, 1 at a corner; round edges count as well as sharp ones
+    thing.hollows    1 at the foot of a wall, round a bolt, in a groove
+    thing.corners    like edges, but in the large: what sticks out of the whole thing and is knocked first
+    thing.drips      1 right below something that holds water or dirt, fading further down the wall
+    thing.ao         1 = open, 0 = in the dark        thing.sky   1 = an open top, 0 = nothing falls on it from above
+    thing.part_mask("lid")   thing.piece_id           one part; a number for each loose piece
+
+The recipe is written like that of an ``.asset`` (``patina guide mesh``), only without a mesh of its own. A value called ``coat`` in it says where the clear coat still is.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+from dataclasses import dataclass, field, replace
+from functools import cached_property
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from patina.core.diagnostics import Diagnostic, format_text
+from patina.shape.net import ShapeError, unit
+
+FOLDER = Path(__file__).with_name("skins")
+MAPS = {"position": "Vec3", "normal_ws": "Vec3", "part_id": "Id", "island_id": "Id", "piece_id": "Id", "coverage": "Gray", "ao": "Gray",
+        "edges": "Gray", "hollows": "Gray", "corners": "Gray", "sky": "Gray", "drips": "Gray"}
+CHANNELS = ("albedo", "normal", "roughness", "metallic", "height")
+LARGEST, SMALLEST, MEASURED = 4096, 256, 2048            # pixels of a picture; it is measured at most this fine, the rest comes in between
+FILLED = 0.6                                             # share of a picture that the pieces fill, about
+GRID, PAD = 1024, 2                                      # the pieces are laid out on this many squares, with so many between them
+
+
+@dataclass(frozen=True)
+class Wear:
+    """How a stuff has aged. All from 0 (new) to 1 (a wreck)."""
+
+    worn: float = 0.0
+    dirt: float = 0.0
+    dust: float = 0.0
+    rust: float = 0.0
+    under: str | None = None                             # what shows where the surface has come off: "#rrggbb", or the name of a stuff
+    seed: int = 0
+    skin: Path | None = None                             # a recipe of one's own instead
+    pixel: float | None = None                           # metres that one pixel covers
+    given: bool = True                                   # False: only `under` is known, the model may still age it with wear()
+    said: tuple[str, ...] = ()                           # what stuff() was told; only that goes into a recipe of one's own
+
+
+# ------------------------------------------------------------------ the recipe
+
+
+class SkinError(ShapeError):
+    """Mistakes in a recipe, each with its line."""
+
+    def __init__(self, diagnostics, before: str = ""):
+        super().__init__(f"{before}the recipe has mistakes:\n" + format_text(diagnostics))
+        self.diagnostics = list(diagnostics)
+
+
+def compile_skin(text: str, file: str, parts: list[str]) -> dict:
+    """The recipe as the evaluator wants it; raises SkinError with every mistake and its line."""
+    from patina.core.registry import get_registry
+    from patina.lang.atlas_interp import MESH_MAP_SIG, AtlasInterp, MeshHandle
+    from patina.lang.interp import POISON, Lowerer, Out
+    from patina.lang.ir import sha256_hex
+    from patina.lang.parser import parse
+
+    class Skin(AtlasInterp):
+        def mesh_map(self, m, name, select, span):
+            if name == "part_mask":
+                if select not in m.parts:
+                    self.err("E401", span, f'no part "{select}" is made of this stuff', "parts: " + ", ".join(m.parts))
+                    return POISON
+            elif name not in ("angle", "radius") and name not in MAPS:
+                self.err("E410", span, f"thing.{name}: there is no such map", "maps: " + ", ".join(f"thing.{x}" for x in MAPS) + ', thing.part_mask("name")')
+                return POISON
+            if (name, select) not in self._maps:
+                n = self.make_node(MESH_MAP_SIG, {}, {"map": name, **({} if select is None else {"select": select})}, span, out_types={"out": MAPS.get(name, "Gray")})
+                self._maps[name, select] = Out(n, "out")
+            return self._maps[name, select]
+
+    parsed = parse(text, file)
+    bad = [d for d in parsed.diagnostics if d.is_error]
+    if parsed.tree is None or bad:
+        raise SkinError(bad)
+    it = Skin(parsed, get_registry(), mesh_names=set())
+    low = Lowerer(it)
+    it.globals["thing"] = MeshHandle(it.loc((1, 1, 1, 1)), tuple(MAPS), tuple(parts), ())
+    it.run()
+    low.run()
+    bad = [d for d in it.diags if d.is_error]
+    if bad:
+        raise SkinError(bad)
+    if it.material is None:
+        raise SkinError([Diagnostic("E304", "the recipe makes no material", "it needs a material(...) line", file)])
+    return {"patina_ir": 1, "kind": "asset", "seed": it.seed, "wrap": False, "nodes": low.nodes, "outputs": low.outputs, "names": low.names,
+            "source": {"path": file, "sha256": sha256_hex(text.encode())}}
+
+
+def filled(text: str, all_of_them: bool = True, **values) -> str:
+    """The recipe with other values in its lines `name = value`. all_of_them: each must have such a line."""
+    for k, v in values.items():
+        text, n = re.subn(rf'(?m)^({re.escape(k)}[ \t]*=[ \t]*)(?:"[^"\n]*"|[^"\n#])*?([ \t]*(?:#.*)?)$', lambda m, v=v: f"{m[1]}{v}{m[2]}", text, count=1)
+        if not n and all_of_them:
+            raise ShapeError(f"the recipe has no line `{k} = ...`")
+    return text
+
+
+# ------------------------------------------------------------------ the picture
+
+
+@dataclass
+class Skin:
+    """One stuff of one model. Triangles are those of the mesh, in the same order."""
+
+    name: str
+    text: str
+    file: Path                                           # the recipe's own, or one in the folder where names of files start
+    P: np.ndarray
+    N: np.ndarray
+    T: np.ndarray
+    parts: list[tuple[str, int, int]]                    # (name, first triangle, end)
+    whole: list                                          # [(P, T), ...]: everything of the model that hides light, with this stuff
+    edge: float
+    pixel: float
+    side: int = 0                                        # pixels of the whole picture; 0 = as many as the pixel size asks for
+    maps: dict = field(default_factory=dict, repr=False)
+
+    @cached_property
+    def shape_key(self) -> str:
+        h = hashlib.sha256(json.dumps([self.pixels, self.edge, self.parts]).encode() + Path(__file__).read_bytes())
+        for f in ("bake.py", "bake.wgsl"):
+            h.update(Path(__file__).with_name(f).read_bytes())
+        for a in (self.P, self.N, self.T, *(x for w in self.whole for x in w)):
+            h.update(np.ascontiguousarray(a).tobytes())
+        return h.hexdigest()[:32]
+
+    @cached_property
+    def key(self) -> str:
+        h = hashlib.sha256((self.shape_key + self.text).encode())
+        for f in sorted(set(re.findall(r"""["']([^"'\n]+\.pat)["']""", self.text))):                 # the textures that it lays on
+            try:
+                h.update((self.file.parent / f).read_bytes())
+            except OSError:
+                pass
+        return h.hexdigest()[:32]
+
+    @cached_property
+    def pixels(self) -> int:
+        if self.side:
+            return self.side
+        a = np.linalg.norm(np.cross(self.P[self.T[:, 1]] - self.P[self.T[:, 0]], self.P[self.T[:, 2]] - self.P[self.T[:, 0]]), axis=1).sum() / 2
+        return int(min(LARGEST, max(SMALLEST, 2 ** math.ceil(math.log2(max(math.sqrt(a / FILLED) / self.pixel, 1)) - 0.25))))
+
+    def _file(self, what: str) -> Path:
+        from patina.model import build as B
+
+        return B._folder().with_name("skin") / f"{what}-{self.shape_key}.npz"         # a folder of its own: these are large, and would push the built parts out
+
+    def _load(self, what: str) -> dict | None:
+        try:
+            with np.load(self._file(what), allow_pickle=False) as z:
+                d = {k: z[k] for k in z.files}
+            self._file(what).touch()
+            return d
+        except Exception:  # noqa: BLE001 - not there, or damaged: made again
+            return None
+
+    def _save(self, what: str, d: dict) -> None:
+        from patina.model import build as B
+
+        B._store(self._file(what), d)
+
+    @cached_property
+    def layout(self):
+        """The triangles spread out on the picture."""
+        from patina.mesh.frozen import from_arrays
+
+        T = len(self.T)
+        part = np.zeros(T, np.uint32)
+        names = list(dict.fromkeys(n for n, _, _ in self.parts))
+        for n, a, b in self.parts:
+            part[a:b] = names.index(n)
+        none = {"sharp_segments": np.zeros((0, 6), np.float32), "sharp_convex": np.zeros(0, np.uint32), "sharp_part": np.zeros(0, np.uint32), "sharp_normals": np.zeros((0, 6), np.float32)}
+        head = {"parts": names, "materials": [self.name]}
+        P, N, tri = self.P.astype(np.float32), unit(self.N), self.T.astype(np.int64)
+        face = unit(np.cross(P[tri[:, 1]].astype(float) - P[tri[:, 0]], P[tri[:, 2]].astype(float) - P[tri[:, 0]]))
+        odd = np.flatnonzero((np.einsum("tci,ti->tc", N[tri], face) < 0.05).any(1))                 # slivers whose smooth directions point away from their own: corners of their own
+        P, N = np.concatenate([P, P[tri[odd]].reshape(-1, 3)]), np.concatenate([N, np.repeat(np.where(np.abs(face[odd]).sum(1, keepdims=True) > 0.5, face[odd], [0, 0, 1]), 3, 0)])
+        old = np.concatenate([np.arange(len(self.P)), tri[odd].ravel()])
+        tri[odd] = len(self.P) + np.arange(3 * len(odd)).reshape(-1, 3)
+        base = {"position": P, "normal": N.astype(np.float32)}
+        ids = {"tri_part": part, "tri_material": np.zeros(T, np.uint32), **none}
+        d = self._load("layout")
+        if d is None:
+            lay = _unwrap(from_arrays({**base, "triangles": tri.astype(np.uint32), **ids}, head), min(GRID, self.pixels))
+            m = lay.mesh
+            d = {"xref": m.xref, "uv": m.uv, "triangles": m.triangles, "tri_island": m.tri_island, "density": np.array(lay.texel_density / lay.resolution)}
+            self._save("layout", d)
+        m = from_arrays({"position": base["position"][d["xref"]], "normal": base["normal"][d["xref"]], **{k: d[k] for k in ("xref", "uv", "triangles", "tri_island")}, **ids}, head)
+        per, R = float(d["density"]), self.pixels        # density: pictures per metre
+        return SimpleNamespace(mesh=m, texel_density=per * R, resolution=R, density_at=lambda s: per * s, corner=old[d["xref"]])
+
+    def size_for(self, fine: float) -> int:
+        """The smallest size at which one of its pixels is not much larger than one of `fine` pixels per metre. For looking: at 4096 a single stuff would take gigabytes."""
+        s = SMALLEST
+        while s < min(self.pixels, MEASURED) and self.layout.density_at(s) < 0.6 * fine:
+            s *= 2
+        return s
+
+    def measured(self, size: int, device=None) -> dict:
+        """All maps at size x size pixels."""
+        from patina.mesh import raster
+        from patina.shape.bake import drips, measure
+
+        if size in self.maps:
+            return self.maps[size]
+        m = dict(raster.rasterize(self.layout.mesh, size, device).maps)
+        fine = size <= MEASURED
+        if fine:
+            what = f"maps{size}"
+            d = self._load(what)
+            if d is None:
+                on = np.nonzero(np.asarray(m["coverage"]) > 0)
+                got = measure(m["position"][on][:, :3], m["normal_ws"][on][:, :3], self.whole, self.edge, device=device)
+                got["drips"] = drips(m["position"][on][:, :3], m["normal_ws"][on][:, :3], got["hollows"], 24 * self.edge, max(1.2 / self.layout.density_at(size), 0.06 * self.edge))
+                d = {}
+                for k, v in got.items():
+                    a = np.zeros((size, size), np.uint16)
+                    a[on] = np.round(v * 65535)
+                    d[k] = a
+                self._save(what, d)
+            m |= {k: v.astype(np.float32) / 65535 for k, v in d.items()}
+        else:
+            small = self.measured(MEASURED, device)
+            m |= between(small, m["island_id"], ("edges", "hollows", "corners", "ao", "sky", "drips"))
+        while len(self.maps) >= 2:
+            self.maps.pop(next(iter(self.maps)))
+        self.maps[size] = m
+        return m
+
+    @cached_property
+    def ir(self) -> dict:
+        try:
+            return compile_skin(self.text, str(self.file), list(dict.fromkeys(n for n, _, _ in self.parts)))
+        except SkinError as e:
+            raise SkinError(e.diagnostics, f"stuff {self.name}: ") from None
+
+    def evaluate(self, size: int | None = None, device=None):
+        """An EvalResult as that of an .asset; its fields may have a "coat" (h, w), 1 = the clear coat is there."""
+        from patina.tex.atlas import evaluate_asset
+
+        size = min(size or self.pixels, self.pixels)
+        m = self.measured(size, device)
+        state = SimpleNamespace(ir=self.ir, file=str(self.file), layout=self.layout, mesh=self.layout.mesh, size=size, maps=m, ao=SimpleNamespace(ao=m["ao"]), edges=None)
+        more = ["coat"] if "coat" in self.ir["names"] else []
+        r = evaluate_asset(state, size, device=device, outputs=[*CHANNELS, *more])
+        if self.file.parent == FOLDER:                   # that a ready recipe finds no place for its rust or its cuts here is nothing to look into
+            r.warnings = [w for w in r.warnings if w.get("code") != "W210"]
+        if size > 1024:
+            self.maps.clear()                            # a gigabyte at the largest size, for each stuff
+        return r
+
+
+def _unwrap(mesh, grid: int):
+    """patina.mesh.uv.pack, quicker: the pieces are cut once and laid out on a coarse grid, a few times larger or smaller until the picture is full."""
+    from patina.mesh import uv as UV
+
+    ch = UV.compute_charts(mesh)
+    area = float(np.abs(UV._signed_area(ch.uv, ch.triangles)).sum())
+    lo, hi, best = 0.0, math.sqrt(grid * grid * 0.85 / max(area, 1e-12)), None
+    d = hi * 0.88
+    for _ in range(24):
+        a = UV._pack_charts(ch, grid, PAD, float(np.float32(d)))
+        if UV._fits(a, grid):
+            lo, best = d, (a, float(np.float32(d)))
+        else:
+            hi = d
+        if best and hi < lo * 1.03:
+            break
+        d = (lo + hi) / 2 if best else d * 0.85
+    if best is None:
+        raise ShapeError("its pieces cannot be laid out on one picture; make it of fewer or larger parts")
+    return UV._assemble(mesh, UV.AtlasSettings(grid, None, PAD), best[0], best[1], ch)
+
+
+def between(small: dict, island: np.ndarray, names) -> dict:
+    """Maps at a finer size, each pixel from the four around it that belong to the same piece."""
+    n, s = island.shape[0], np.asarray(small["island_id"]).shape[0]
+    old = np.asarray(small["island_id"])
+    x = (np.arange(n) + 0.5) * s / n - 0.5
+    a = np.floor(x).astype(int)
+    f = (x - a).astype(np.float32)
+    total, out = np.full((n, n), 1e-6, np.float32), {k: np.zeros((n, n), np.float32) for k in names}
+    for dy in (0, 1):
+        for dx in (0, 1):
+            j, i = np.clip(a + dy, 0, s - 1), np.clip(a + dx, 0, s - 1)
+            w = np.abs(1 - dy - f)[:, None] * np.abs(1 - dx - f)[None] + 1e-4
+            w = np.where(old[np.ix_(j, i)] == island, w, 0).astype(np.float32)
+            total += w
+            for k in names:
+                out[k] += w * np.asarray(small[k])[np.ix_(j, i)]
+    return {k: v / total for k, v in out.items()}
+
+
+__all__ = ["FOLDER", "MAPS", "Skin", "Wear", "compile_skin", "filled", "replace"]

@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E100",
+    "span": [
+      1,
+      14,
+      1,
+      15
+    ],
+    "message": "syntax error: '(' was never closed",
+    "hint": "check that every ( [ and quote is closed"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E101",
+    "span": [
+      1,
+      9,
+      1,
+      23
+    ],
+    "message": "'**' unpacking is not allowed in recipes",
+    "hint": "pass keyword arguments one by one"
+  },
+  {
+    "code": "E101",
+    "span": [
+      2,
+      14,
+      2,
+      26
+    ],
+    "message": "dictionaries are not allowed in recipes",
+    "hint": "pass keyword arguments instead"
+  }
+]

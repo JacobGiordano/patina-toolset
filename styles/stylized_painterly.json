@@ -1,0 +1,27 @@
+{
+  "id": "stylized_painterly",
+  "name": "Stylized Hand-Painted / Clean Graphic",
+  "era": "Timeless stylized game art",
+  "age": "Art-directed readable wear with chunky silhouettes",
+  "aesthetic": "Bold, readable silhouettes and simplified surface forms with clean value grouping, richer colour shifts between warm highlights and cool shadows, and restrained micro-noise so surfaces read clearly at gameplay distance.",
+  "colour_harmony": "Warm-lit crests and cooler shadowed crevices; higher chroma than photoreal while avoiding neon clipping.",
+  "anchor_palette": {
+    "warm_highlight": "#c8bea8",
+    "cool_crevice": "#414854",
+    "earthy_moss": "#536e45",
+    "terracotta_accent": "#a4583e"
+  },
+  "guardrails": {
+    "albedo_srgb_range": [36, 235],
+    "saturation_max_p95": 0.85,
+    "roughness_nonmetal_min_p50": 0.55,
+    "roughness_nonmetal_max_p50": 0.92,
+    "min_normal_hp_std": 0.008,
+    "max_mid_metallic_pct": 15.0
+  },
+  "rules": [
+    "Prioritize readable macro shapes, bevel highlights, and bold value grouping over noisy high-frequency grit.",
+    "Shift hue slightly warmer on bright crests and slightly cooler in recessed crevices and AO pockets.",
+    "Keep roughness broadly matte-to-satin so lighting reads cleanly without harsh photoreal micro-sparkle."
+  ]
+}

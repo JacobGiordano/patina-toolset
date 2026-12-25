@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E210",
+    "span": [
+      12,
+      7,
+      12,
+      14
+    ],
+    "message": "this expression is infinite or NaN",
+    "hint": "keep constants finite"
+  }
+]

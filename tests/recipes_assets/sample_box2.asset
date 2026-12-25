@@ -1,0 +1,4 @@
+# sample_box2.asset: the sample frozen mesh in tests/data/frozen_sample_box2.npz (two parts, two materials).
+body = box(size=(0.6, 0.3, 0.21), anchor="bottom_center", bevel=0.004, segments=2, material="paint")
+lid  = box(size=(0.2, 0.1, 0.05), anchor="bottom_center", bevel=0.004, segments=2, material="steel").at(0, 0, 0.21)
+prop = mesh(parts=[body, lid], uv=atlas(resolution=512, texel_density=512, padding=4))

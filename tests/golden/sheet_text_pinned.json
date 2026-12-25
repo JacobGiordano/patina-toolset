@@ -1,0 +1,125 @@
+{
+ "presets/driftwood.pat": {
+  "diagnostics": [],
+  "lines": [
+   "Channels (min..max, mean; clipped = share of texels stuck at exactly 0 or 1):",
+   "  albedo     r 0.0219..0.775 mean 0.246  g 0.0163..0.81 mean 0.219  b 0.0121..0.809 mean 0.192  clipped 0.0%",
+   "  roughness  0.8..0.92 mean 0.86  clipped 0.0%",
+   "  metallic   0 everywhere",
+   "  height     0..1 mean 0.199  (raw 2.1e-06..0.21, full range = 2.52% of the tile width deep)",
+   "  ao         0.0194..1 mean 0.826",
+   "  emissive   0 everywhere",
+   "  opacity    1 everywhere",
+   "  normal     z 0.143..1 mean 0.825",
+   "  tile 1 m across (tile_size): one texel = 1.95 mm at 512 px; the full height range is 25.2 mm deep",
+   "No warnings."
+  ],
+  "notes": []
+ },
+ "presets/fence_boards.pat": {
+  "diagnostics": [],
+  "lines": [
+   "Channels (min..max, mean; clipped = share of texels stuck at exactly 0 or 1):",
+   "  albedo     r 0.00566..0.38 mean 0.162  g 0.00162..0.346 mean 0.14  b 5.0e-04..0.299 mean 0.109  clipped 0.0%",
+   "  roughness  0.8..0.917 mean 0.863  clipped 0.0%",
+   "  metallic   0 everywhere",
+   "  height     0..1 mean 0.743  (raw 0..0.928, full range = 0.46% of the tile width deep)",
+   "  ao         0.627..1 mean 0.982",
+   "  emissive   0 everywhere",
+   "  opacity    1 everywhere",
+   "  normal     z 0.662..1 mean 0.982",
+   "  tile 2 m across (tile_size): one texel = 3.91 mm at 512 px; the full height range is 9.28 mm deep",
+   "  strip (tile=\"x\"): repeats across, not down; the top and bottom edge are the wall's ends",
+   "Layer coverage (share of the tile; covers = mean strength; on top = nothing later covers it): base on top 92.6% | algae covers 6.3% (soft: over half on 2.5%), on top 6.0% | rust covers 0.6%, on top 0.6% (small) | lichen covers 0.8%, on top 0.8%",
+   "Note: dark albedo: under 0.02 linear (sRGB 39) on 7.2% of the non-metal area (darkest 0.0024); on top there: base 99% (typical #1c1a17), 'rust' 1% (typical #30190b); multiply layers over it: 'rust' on 1% of it (factor about 0.095). Dark materials (tar, wet asphalt, biotite) sit near 0.02-0.04; a multiply over a colour that is already dark goes below that: lighten the multiply there or the colour under it",
+   "No warnings."
+  ],
+  "notes": [
+   "dark albedo: under 0.02 linear (sRGB 39) on 7.2% of the non-metal area (darkest 0.0024); on top there: base 99% (typical #1c1a17), 'rust' 1% (typical #30190b); multiply layers over it: 'rust' on 1% of it (factor about 0.095). Dark materials (tar, wet asphalt, biotite) sit near 0.02-0.04; a multiply over a colour that is already dark goes below that: lighten the multiply there or the colour under it"
+  ]
+ },
+ "presets/old_asphalt_road.pat": {
+  "diagnostics": [],
+  "lines": [
+   "Channels (min..max, mean; clipped = share of texels stuck at exactly 0 or 1):",
+   "  albedo     r 0.012..1.6 mean 0.141  g 0.0123..1.56 mean 0.125  b 0.00994..1.25 mean 0.0864  clipped 0.1%",
+   "  roughness  0.632..0.88 mean 0.854  clipped 0.0%",
+   "  metallic   0 everywhere",
+   "  height     0..1 mean 0.72  (raw -0.234..0.931, full range = 0.99% of the tile width deep)",
+   "  ao         0.136..1 mean 0.966",
+   "  emissive   0 everywhere",
+   "  opacity    1 everywhere",
+   "  normal     z 0.404..1 mean 0.968",
+   "  tile 5 m across (tile_size): one texel = 9.77 mm at 512 px; the full height range is 49.5 mm deep",
+   "No warnings."
+  ],
+  "notes": []
+ },
+ "tests/data/painted_metal.pat": {
+  "diagnostics": [],
+  "lines": [
+   "Channels (min..max, mean; clipped = share of texels stuck at exactly 0 or 1):",
+   "  albedo     r 0.0232..0.371 mean 0.0542  g 0.00861..0.2 mean 0.058  b 0.00284..0.211 mean 0.0292  clipped 0.0%",
+   "  roughness  0.345..0.95 mean 0.628  clipped 0.0%",
+   "  metallic   0..1 mean 0.0101",
+   "  height     0..1 mean 0.942  (raw -0.0225..0.341, full range = 0.44% of the tile width deep)",
+   "  ao         0.766..1 mean 0.996",
+   "  emissive   0 everywhere",
+   "  opacity    1 everywhere",
+   "  normal     z 0.82..1 mean 0.996",
+   "Layer coverage (share of the tile; covers = mean strength; on top = nothing later covers it): base on top 1.0% | primer covers 92.9%, on top 1.6% | paint covers 89.0%, on top 83.6% | rust covers 5.5%, on top 2.4% | streaks covers 0.9% (soft: over half on 0.0%), on top 0.7% | dirt covers 10.6%, on top 10.6%",
+   "No warnings."
+  ],
+  "notes": []
+ },
+ "presets/stained_concrete.pat": {
+  "diagnostics": [],
+  "lines": [
+   "Channels (min..max, mean; clipped = share of texels stuck at exactly 0 or 1):",
+   "  albedo     r 0.034..0.468 mean 0.33  g 0.0302..0.468 mean 0.329  b 0.0286..0.494 mean 0.346  clipped 0.0%",
+   "  roughness  0.76..0.9 mean 0.854  clipped 0.0%",
+   "  metallic   0 everywhere",
+   "  height     0..1 mean 0.905  (raw -1.82..0.224, full range = 1.54% of the tile width deep)",
+   "  ao         0.186..1 mean 0.997",
+   "  emissive   0 everywhere",
+   "  opacity    1 everywhere",
+   "  normal     z 0.335..1 mean 0.997",
+   "  tile 4 m across (tile_size): one texel = 7.81 mm at 512 px; the full height range is 61.4 mm deep",
+   "  strip (tile=\"x\"): repeats across, not down; the top and bottom edge are the wall's ends",
+   "No warnings."
+  ],
+  "notes": []
+ },
+ "ring_w273": {
+  "diagnostics": [
+   {
+    "code": "W273",
+    "data": {
+     "edge": 0.11,
+     "layer": "ring",
+     "main": "n7.out",
+     "others_p99": 0.225,
+     "passed_pct": 32.46,
+     "share_pct": 11.91
+    },
+    "hint": "`0.45 * (noise - 0.5)` (line 6) add up to 0.225 (p99) away from the main term, above the smoothstep edge 0.11, so the noise meant to break up the edge makes spots all over the tile; keep the noise under the edge there (a smaller factor, or subtract its middle: `0.3 * (noise - 0.5)`), or gate the sum near the main term (`* main.blur(0.02).smoothstep(0.01, 0.06)`); ignore this if the spots are meant",
+    "message": "`(holes.mask.blur(0.012) + 0.45 * (noise - 0.5)).smoothste...` (line 6) in layer 'ring' is passed on 11.9% of the tile where its main term `holes.mask.blur(0.012)` (line 6) is off: the smaller terms alone cross it (37% of where it is passed)"
+   }
+  ],
+  "lines": [
+   "Channels (min..max, mean; clipped = share of texels stuck at exactly 0 or 1):",
+   "  albedo     r 0.434..0.687 mean 0.516  g 0.392..0.644 mean 0.474  b 0.314..0.552 mean 0.391  clipped 0.0%",
+   "  roughness  0.9 everywhere  clipped 0.0%",
+   "  metallic   0 everywhere",
+   "  height     0..1 mean 0.557  (raw 0.131..0.794, full range = 0.40% of the tile width deep)",
+   "  ao         0.996..1 mean 0.999",
+   "  emissive   0 everywhere",
+   "  opacity    1 everywhere",
+   "  normal     z 0.993..1 mean 0.999",
+   "Layer coverage (share of the tile; covers = mean strength; on top = nothing later covers it): base on top 67.5% | ring covers 32.5%, on top 32.5%",
+   "W273 (node n13) `(holes.mask.blur(0.012) + 0.45 * (noise - 0.5)).smoothste...` (line 6) in layer 'ring' is passed on 11.9% of the tile where its main term `holes.mask.blur(0.012)` (line 6) is off: the smaller terms alone cross it (37% of where it is passed)",
+   "      `0.45 * (noise - 0.5)` (line 6) add up to 0.225 (p99) away from the main term, above the smoothstep edge 0.11, so the noise meant to break up the edge makes spots all over the tile; keep the noise under the edge there (a smaller factor, or subtract its middle: `0.3 * (noise - 0.5)`), or gate the sum near the main term (`* main.blur(0.02).smoothstep(0.01, 0.06)`); ignore this if the spots are meant"
+  ],
+  "notes": []
+ }
+}

@@ -1,0 +1,15 @@
+{
+  "blender": "5.2.6 LTS",
+  "covered_texels": 39344,
+  "dropped_texels": 847,
+  "filled_texels": 847,
+  "mean": 0.80945,
+  "packed_mesh_sha256": "f894414989d3b853d064233b0569832d83733bcd14699c2147ea49aec8703921",
+  "recipe": "tests/recipes_assets/ao_scene.asset",
+  "settings": {
+    "distance": 0.12,
+    "samples": 64,
+    "seed": 0
+  },
+  "size": 256
+}

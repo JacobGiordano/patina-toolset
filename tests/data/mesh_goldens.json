@@ -1,0 +1,121 @@
+{
+ "ammo_crate": {
+  "hashes": {
+   "normal": "b45dd095dd0babb6b18e779861f8bc793395ad13fda169046dc54fa61547e2bd",
+   "position": "1b043a800ff1f847b7267443674e64ed4d90b01de0b43e746a5a92b1d635a1c7",
+   "sharp_convex": "666023b64993db41f3f2d4e1a7fbdb142f530254e83c8fa26079fc73794891ff",
+   "sharp_group": "751c4b198d3109bb53c444a96cbf6abc5e12b49737e85d77355966e5477e7064",
+   "sharp_normals": "51b6b72cdfb30c731dbc57bc17f1d4b3a0c8ccf171c86bdeb1f2216ac9088a5e",
+   "sharp_part": "1bc9c1a102bdc286485dc7a49593ce0fecce961f0676386472ab98b512e3bbe8",
+   "sharp_segments": "a21eb54a816051578e9958737cf0b9ddddc75bd99fac4af8740f655337b20561",
+   "tri_material": "fdd91a5b95cbb20d1afa394ab96aabf6b237d70c106fe65f04e6f1b8df767f99",
+   "tri_part": "b240f8b209f432540c5da7772aa36caa1b44c4dd029dc4db52b84ac6e709ee5c",
+   "triangles": "21c503ca409e188bc2e002f8d6785a985653d4dc1d15744d381f077b3c9ba950"
+  },
+  "mesh_hash": "78644003f65ee44e11687b382363424d943c3b43321b90e9130cb89a6e45e4d7",
+  "summary": {
+   "blender": "5.2.6 LTS",
+   "boundary_edges": 0,
+   "bounds": {
+    "max": [
+     0.303,
+     0.154,
+     0.28
+    ],
+    "min": [
+     -0.303,
+     -0.158,
+     0.0
+    ],
+    "size": [
+     0.606,
+     0.312,
+     0.28
+    ]
+   },
+   "degenerate_triangles": 0,
+   "edge_angle_deg": 20.0,
+   "manifold": true,
+   "materials": {
+    "paint": 312,
+    "steel": 76
+   },
+   "nonmanifold_edges": 0,
+   "parts": {
+    "body": 108,
+    "latch": 76,
+    "lid": 108,
+    "ribs": 96
+   },
+   "sharp_edges": {
+    "concave": 0,
+    "convex": 268,
+    "groups": 134,
+    "total": 268
+   },
+   "triangles": 388,
+   "vertices": 536,
+   "volume_m3": 0.050840742
+  }
+ },
+ "barrel": {
+  "hashes": {
+   "normal": "44b744ca07c68090c9c4bd8d77e0cf68e90b1d6dc61d58ea8f80282017acaabc",
+   "position": "7bb107abda3eddbd0e5e99295717438e608054a9fd5be9a476f804c2e1b35f9e",
+   "sharp_convex": "abba052827da312f30f854910bbcff5e778debfd45459fe1c6fa6063a7e83e20",
+   "sharp_group": "0d92c82466782857fd70988b4ba1adaa335ed20cf64e844be2d2f094f9e78302",
+   "sharp_normals": "ab1bcc691a47da6d8561b8cbd3be2331b7193cf3a0b9525e327704ac7083517c",
+   "sharp_part": "8edffbf836487d704edd33a9662263e29075c21b0b67dfc079c5a54efa01d5f7",
+   "sharp_segments": "2f85fa23fa520f9201f04ec38c51d02c2c7d55cfa752af481d5c52de0ec77388",
+   "tri_material": "9935f0753a7c2c010f2fda7739655642c73c187524eff2ce100137250b7397ee",
+   "tri_part": "76754ce2e67a299b1b1b6ca13f96ec37586cbe2e61f1356339b72110634f34a2",
+   "triangles": "9ab3278b754d4e09575a8a1acdefeb99cd7d477355237c629c33bdf4381ce03b"
+  },
+  "mesh_hash": "afcf4897134e46c951405b8fc2013b6d5d5230d0a02f8180748f0f029fd276a4",
+  "summary": {
+   "blender": "5.2.6 LTS",
+   "boundary_edges": 0,
+   "bounds": {
+    "max": [
+     0.3,
+     0.3,
+     0.85
+    ],
+    "min": [
+     -0.3,
+     -0.3,
+     0.0
+    ],
+    "size": [
+     0.6,
+     0.6,
+     0.85
+    ]
+   },
+   "degenerate_triangles": 0,
+   "edge_angle_deg": 20.0,
+   "manifold": true,
+   "materials": {
+    "steel": 1536,
+    "wood": 1248
+   },
+   "nonmanifold_edges": 0,
+   "parts": {
+    "band_low": 384,
+    "band_mid1": 384,
+    "band_mid2": 384,
+    "band_top": 384,
+    "staves": 1248
+   },
+   "sharp_edges": {
+    "concave": 48,
+    "convex": 912,
+    "groups": 20,
+    "total": 960
+   },
+   "triangles": 2784,
+   "vertices": 2354,
+   "volume_m3": 0.218150021
+  }
+ }
+}

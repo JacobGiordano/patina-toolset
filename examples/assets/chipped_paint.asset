@@ -1,0 +1,57 @@
+# chipped_paint.asset: the chunky chipped-paint edge idiom on a small red steel box.
+# 0.40 x 0.20 x 0.18 m with a lid and a bar handle. Units are metres, +Z up, front is -Y.
+#
+# Chips are bites, not a band: each chip is one worley3d cell that the edge lets through, so its inner
+# outline is round and ragged, and neighbouring cells either both chip or leave clean paint between them.
+#   reach   how far into the face a chip may go: 1 on a convex edge, 0 at 15 mm
+#   expose  where knocks land: corners most, then the lid's top edge, the bottom rim and the handle
+#   runs    low-frequency noise: chips come in runs along an edge with clean stretches between
+#   cells   one bite per cell (~17 mm); about a third of the cells near an edge never chip
+# A thin darker ring of primer/thin paint lines every chip; some old chips have rusted.
+w, d, h = 0.40, 0.20, 0.18
+lid_h   = 0.045
+body = box(size=(w, d, h - lid_h), anchor="bottom_center", bevel=0.003, segments=2, material="paint")
+lid  = box(size=(w + 0.008, d + 0.008, lid_h), anchor="bottom_center", bevel=0.003, segments=2,
+           material="paint").at(0, 0, h - lid_h)
+handle = sweep(circle(r=0.006, segments=24),
+               [(-0.08, 0, h - 0.002), (-0.08, 0, h + 0.035), (0.08, 0, h + 0.035), (0.08, 0, h - 0.002)],
+               fillet=0.012, material="paint")
+prop = mesh(parts=[body, lid, handle], uv=atlas(resolution=1024, padding=8),
+            bake=["ao", "edge_convex"], edge_max=0.03)
+
+P = split_vec3(prop.position)
+def nz(scale, seed, octaves=4, gain=0.5):
+    return fbm3d(prop.position, scale=scale, octaves=octaves, gain=gain, seed=seed).levels(0.3, 0.7)
+
+# where knocks land: the box's eight corners, where three faces meet (near x, y and z extremes at once);
+# a product of only two would mark whole edges, since one of them is 1 over a whole face
+cx = abs(P.x).smoothstep(w / 2 - 0.09, w / 2)
+cy = abs(P.y).smoothstep(d / 2 - 0.08, d / 2)
+cz = max(P.z.smoothstep(h - 0.06, h), 1 - P.z.smoothstep(0.0, 0.06))
+corner = cx * cy * cz
+expose = clamp(0.5 + 0.5 * corner + 0.3 * prop.part_mask("handle"), 0, 1)
+expose = expose * expose                    # squared: plain edges get a few small bites, corners whole clusters
+
+# the chip field: edge reach x exposure x runs, minus the distance to the cell's centre (round bites),
+# plus fine noise for a ragged outline; cells with a low id never chip
+reach  = prop.edge_convex.levels(0.0, 0.015).invert()
+runs   = nz(6, 11).smoothstep(0.4, 0.75)
+cells  = worley3d(prop.position, scale=60, seed=12)
+live   = cells.id.smoothstep(0.30, 0.36)
+ragged = nz(160, 13, octaves=3, gain=0.6) - 0.5
+field  = reach * expose * (0.3 + 0.7 * runs) * live * 1.6 - cells.f1 * 0.9 + ragged * 0.25
+chip   = field.smoothstep(0.10, 0.13)
+ring   = field.smoothstep(0.05, 0.08) * (1 - chip)
+old    = nz(9, 14).smoothstep(0.5, 0.65)
+
+paint  = surface(albedo=mix("#8e1d16", "#a3271c", nz(3, 15)), roughness=0.42 + 0.1 * nz(20, 16))
+steel  = surface(albedo=mix("#6d6a66", "#8a8680", nz(40, 17)), roughness=0.38, metallic=1.0)
+primer = surface(albedo="#5a1a14", roughness=0.6)
+rust   = surface(albedo=mix("#5b3018", "#7a4220", nz(50, 18)), roughness=0.85)
+
+material(base=paint, layers=[
+    layer("ring", primer, mask=ring * 0.85),
+    layer("chips", steel, mask=chip, height=subtract(depth=0.00012)),
+    layer("rust", rust, mask=chip * old * field.smoothstep(0.13, 0.25), height=keep()),
+    layer("grime", surface(albedo="#2a2420", roughness=0.8), mask=(1 - prop.ao).levels(0.1, 0.6) * 0.6),
+])

@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E102",
+    "span": [
+      1,
+      5,
+      1,
+      23
+    ],
+    "message": "attribute '__class__' is not allowed",
+    "hint": "only named outputs (x.height) and method chains (x.levels(...)) are allowed"
+  },
+  {
+    "code": "E102",
+    "span": [
+      2,
+      5,
+      2,
+      21
+    ],
+    "message": "attribute '_hidden' is not allowed",
+    "hint": "only named outputs (x.height) and method chains (x.levels(...)) are allowed"
+  }
+]

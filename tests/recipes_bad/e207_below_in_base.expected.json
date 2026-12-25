@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E207",
+    "span": [
+      1,
+      20,
+      1,
+      32
+    ],
+    "message": "below is read outside a layer",
+    "hint": "below is the stack under the current layer; use it only in a layer's mask or surface"
+  }
+]

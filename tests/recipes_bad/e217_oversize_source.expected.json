@@ -1,0 +1,7 @@
+[
+  {
+    "code": "E217",
+    "message": "the recipe is 8400004 bytes; the limit is 8388608 bytes",
+    "hint": "split it into smaller recipes"
+  }
+]

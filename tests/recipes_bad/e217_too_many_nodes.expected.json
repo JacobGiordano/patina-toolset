@@ -1,0 +1,115 @@
+[
+  {
+    "code": "E217",
+    "span": [
+      81,
+      5,
+      81,
+      17
+    ],
+    "message": "the recipe expands to more than 10000 nodes",
+    "hint": "the recipe builds too many nodes; simplify it or reuse values by name",
+    "related": [
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          79,
+          15,
+          79,
+          20
+        ],
+        "message": "inside def 'f9'"
+      },
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          76,
+          12,
+          76,
+          21
+        ],
+        "message": "inside def 'f8'"
+      },
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          73,
+          12,
+          73,
+          21
+        ],
+        "message": "inside def 'f7'"
+      },
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          70,
+          15,
+          70,
+          20
+        ],
+        "message": "inside def 'f6'"
+      },
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          67,
+          15,
+          67,
+          20
+        ],
+        "message": "inside def 'f5'"
+      },
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          64,
+          15,
+          64,
+          20
+        ],
+        "message": "inside def 'f4'"
+      },
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          61,
+          12,
+          61,
+          21
+        ],
+        "message": "inside def 'f3'"
+      },
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          58,
+          12,
+          58,
+          21
+        ],
+        "message": "inside def 'f2'"
+      },
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          55,
+          12,
+          55,
+          21
+        ],
+        "message": "inside def 'f1'"
+      },
+      {
+        "file": "e217_too_many_nodes.pat",
+        "span": [
+          52,
+          12,
+          52,
+          30
+        ],
+        "message": "inside def 'f0'"
+      }
+    ]
+  }
+]

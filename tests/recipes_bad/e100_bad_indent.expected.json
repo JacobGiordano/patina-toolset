@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E100",
+    "span": [
+      2,
+      4,
+      2,
+      5
+    ],
+    "message": "syntax error: unexpected indent",
+    "hint": "only the body of a def is indented; top-level lines start in column 1"
+  }
+]

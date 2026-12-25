@@ -1,0 +1,6 @@
+# export_box.asset: the asset-export test (tests/test_asset_export.py). Two parts, two material slots, an AO
+# bake, and an export(...) with a mesh hash and per-part subsets. Its texture is an interim preset in the test.
+body = box(size=(0.6, 0.3, 0.21), anchor="bottom_center", bevel=0.004, segments=2, material="paint")
+lid  = box(size=(0.2, 0.1, 0.05), anchor="bottom_center", bevel=0.004, segments=2, material="steel").at(0, 0, 0.21)
+prop = mesh(parts=[body, lid], uv=atlas(resolution=256, padding=4), bake=["ao"], ao_samples=16)
+export(format="usda+glb", profile="remix:fallout4", replaces="mesh_0123456789abcdef", subsets="parts")

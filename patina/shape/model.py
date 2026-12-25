@@ -1,0 +1,172 @@
+"""A shape file's result: named parts and what they are made of.
+
+    from patina.shape import *
+
+    def build():
+        m = Model()
+        m.stuff("paint", colour="#7c1f1a", rough=0.35, coat=1)
+        m.add("lid", plate(rect(0.4, 0.3, 0.03), 0.012).of("paint"))
+        return m
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+import numpy as np
+
+from patina.model import build as B
+from patina.shape.net import Net, Part, ShapeError, boxed
+from patina.shape.read import BROUGHT
+from patina.shape.skin import Skin, Wear
+from patina.shape.stuff import READY, skin_text, stuff
+
+stuff_doc = " ".join(stuff.__doc__.split())
+
+FOLDER: list[Path] = []                                  # where the shape file lies that is being built: its pictures and originals are found from there
+
+
+def here() -> Path:
+    return FOLDER[-1] if FOLDER else Path.cwd()
+
+
+@dataclass
+class Named:
+    name: str
+    part: Part
+    seconds: float = 0.0
+
+
+@dataclass
+class Model:
+    """Collects the parts. Triangles, checks, pictures and files are made from it by ``patina check | mesh | sheet | export FILE.py``."""
+
+    name: str = ""
+    parts: list[Named] = field(default_factory=list)
+    stuffs: dict = field(default_factory=dict)
+    originals: list = field(default_factory=list)
+    asked: list[str] = field(default_factory=list)       # every name that was added, also when only some are built
+    seconds: float = 0.0
+    aged: Wear | None = None                             # wear(): for every stuff that says nothing about it itself
+
+    def stuff(self, name: str, colour=None, rough: float = 0.5, metal: float = 0.0, coat: float = 0.0, clear: float = 0.0, glow: float = 0.0, picture=None, size=1.0, two_sided: bool = False,
+              worn: float | None = None, dirt: float | None = None, dust: float | None = None, rust: float | None = None, under: str | None = None, skin=None, pixel: float | None = None, seed: int = 0) -> str:
+        self.stuffs[name] = stuff(name, colour, rough, metal, coat, clear, glow, picture, size, two_sided, worn, dirt, dust, rust, under, skin, pixel, seed, base=here())
+        return name
+
+    def wear(self, worn: float = 0.4, dirt: float | None = None, dust: float | None = None, rust: float = 0.0, seed: int = 0, pixel: float | None = None) -> None:
+        """Ages the whole thing, each stuff in its own way, from 0 (new) to 1 (a wreck): 0.2 looked after, 0.4 used every day, 0.7 left outside. dirt and dust: as much as
+        worn, a little less, when nothing is said. A stuff with a worn, dirt, dust or rust of its own keeps that; glass, lights and dark rooms stay as they are."""
+        self.aged = Wear(worn, 0.8 * worn if dirt is None else dirt, 0.6 * worn if dust is None else dust, rust, None, seed, None, pixel)
+        for k in ("worn", "dirt", "dust", "rust"):
+            if not 0 <= getattr(self.aged, k) <= 1:
+                raise ShapeError(f"wear: {k}={getattr(self.aged, k)}, from 0 to 1")
+
+    stuff.__doc__ = "Adds a material to this model; one of the ready materials with the same name is replaced. " + stuff_doc.split(". ", 1)[1]
+
+    def look(self, name: str):
+        k = self.stuffs.get(name) or READY.get(name) or BROUGHT.get(name)
+        if k is None:
+            raise ShapeError(f'there is no stuff "{name}"; add it with m.stuff("{name}", colour="#rrggbb"), or use one of ' + ", ".join(sorted({*READY, *self.stuffs})))
+        return k
+
+    def wants(self, name: str) -> bool:
+        """Is this part to be built? No, when `--only` asks for others: a way round slow steps."""
+        return Model.wanted is None or any(name == o or name.startswith(o + "_") for o in Model.wanted)
+
+    def add(self, name: str, part, stuff: str | None = None) -> Part:  # noqa: A002
+        """Adds a part under a name. part: a Part, a list of them, or a function that makes one (it is only called when the part is wanted, and its time is measured).
+        stuff: for everything in it that has none yet. Gives the part back."""
+        t = time.perf_counter()
+        self.asked += [name] * (name not in self.asked)
+        if callable(part) and not isinstance(part, Part):
+            if not self.wants(name):
+                return Part()
+            part = part()
+        if not isinstance(part, Part):
+            try:
+                part = sum(part, Part())
+            except TypeError:
+                raise ShapeError(f'add("{name}", ...): that is a {type(part).__name__}, not a part') from None
+        if stuff:
+            part = part.of(stuff)
+        for n in part.nets:
+            self.look(n.stuff or "grey")
+            if not (np.isfinite(n.P).all() and np.isfinite(n.N).all()):
+                raise ShapeError(f'part "{name}" ({n.stuff or "grey"}) has places that are not numbers')
+        if self.wants(name):
+            self.parts.append(Named(name, part, time.perf_counter() - t))
+        return part
+
+    def original(self, part: Part) -> Part:
+        """The old mesh that this one replaces: it is not part of the model, but ``--against original`` shows and measures both."""
+        self.originals.append(part)
+        return part
+
+    def whole(self) -> Part:
+        return sum((x.part for x in self.parts), Part())
+
+    @property
+    def triangles(self) -> int:
+        return sum(x.part.triangles for x in self.parts)
+
+    def build(self, ms: float = 0.0, skins: bool = True) -> B.Model:
+        """skins=False: without the pictures of worn stuffs, only their recipes are read; for looking at the form."""
+        return as_model([(x.name, x.part) for x in self.parts], self.look, ms, self.aged, skins)
+
+
+Model.wanted = None
+
+
+def aged(k, all_: Wear | None):
+    """The look with the wear it has in this model: its own, or that of the whole model."""
+    if k.clear or k.glow or k.image is not None or k.name in ("dark", "mirror"):
+        return replace(k, wear=None)
+    if k.wear is None or not k.wear.given:
+        return replace(k, wear=None if all_ is None else replace(all_, under=k.wear.under if k.wear else None))
+    return k
+
+
+def as_model(parts: list[tuple[str, Part]], look, ms: float = 0.0, wear: Wear | None = None, skins: bool = True) -> B.Model:
+    """Parts as Patina's own kind of model: one mesh for each stuff, the picture laid on in repeats, or made for the shape when the stuff has aged."""
+    groups: dict[str, list[tuple[str, Net]]] = {}
+    for name, p in parts:
+        for n in p.nets:
+            groups.setdefault(n.stuff or "grey", []).append((name, boxed(n)))
+    if not groups:
+        raise ShapeError("the model has no parts")
+    out = []
+    P = np.concatenate([n.P for l in groups.values() for _, n in l])  # noqa: E741
+    big = float(np.linalg.norm(np.ptp(P, axis=0)))
+    whole = [(n.P, n.T) for s, l in groups.items() if not look(s).clear for _, n in l]  # noqa: E741
+    for s, l in groups.items():  # noqa: E741
+        k = aged(look(s), wear)
+        first, ends = np.cumsum([0] + [len(n.P) for _, n in l]), np.cumsum([0] + [len(n.T) for _, n in l])
+        cat = lambda f, l=l: np.concatenate([f(n) for _, n in l]).astype(np.float32)  # noqa: E731, E741
+        named: list[tuple[str, int, int]] = []
+        for (name, _), a, b in zip(l, ends, ends[1:]):
+            if named and named[-1][0] == name:
+                named[-1] = (name, named[-1][1], int(b))
+            else:
+                named.append((name, int(a), int(b)))
+        P = cat(lambda n: n.P)
+        C = cat(lambda n: np.ones((len(n.P), 3)) if n.C is None else n.C)
+        if k.wear is not None:
+            N, T = cat(lambda n: n.N), np.concatenate([n.T + o for (_, n), o in zip(l, first)])
+            edge = float(np.clip(0.011 * big, 0.002, 0.014))
+            text, file = skin_text(k, look, edge * 0.8, big)
+            skin = Skin(s, text, file, P, N, T, named, whole, edge, k.wear.pixel or float(np.clip(0.0003 * big, 0.0001, 0.001)))
+            skin.ir                                      # says what is wrong with the recipe
+            if skins:
+                lay = skin.layout
+                uv = np.stack([lay.mesh.uv[:, 0], 1 - lay.mesh.uv[:, 1]], 1)
+                out.append(B.Mesh(s, {}, lay.mesh.position, lay.mesh.normal, uv.astype(np.float32), lay.mesh.triangles.astype(np.uint32), C[lay.corner], np.zeros(len(uv), np.float32), k.file, named, k, skin))
+                continue
+        out.append(B.Mesh(s, {}, P, cat(lambda n: n.N), cat(lambda n: n.UV) / np.asarray(k.size, np.float32), np.concatenate([n.T + o for (_, n), o in zip(l, first)]).astype(np.uint32),
+                          C, np.zeros(len(P), np.float32), k.file, named, k))
+    return B.Model(out, ms)
+
+
+__all__ = ["Model", "as_model", "here"]

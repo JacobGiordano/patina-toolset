@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E204",
+    "span": [
+      3,
+      57,
+      3,
+      60
+    ],
+    "message": "layer(): height takes a height mode, got a number",
+    "hint": "use add(thickness=...), subtract(depth=...), height_max(...), height_min(...), height_blend(...), replace(...) or keep()"
+  },
+  {
+    "code": "E204",
+    "span": [
+      3,
+      63,
+      3,
+      64
+    ],
+    "message": "material(): layers takes layer(...) entries, got a Surface field",
+    "hint": "write layer(\"name\", surface, mask=...)"
+  }
+]

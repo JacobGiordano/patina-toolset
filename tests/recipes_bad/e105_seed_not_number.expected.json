@@ -1,0 +1,36 @@
+[
+  {
+    "code": "E105",
+    "span": [
+      1,
+      1,
+      1,
+      5
+    ],
+    "message": "seed must be a whole number, got the string \"forty-two\"",
+    "hint": "write seed = 42"
+  },
+  {
+    "code": "E105",
+    "span": [
+      6,
+      5,
+      6,
+      16
+    ],
+    "message": "'seed' can only be set at the top level",
+    "hint": "set the recipe seed once with seed = N at the top; pass seed=N to a node for its own stream",
+    "related": [
+      {
+        "file": "e105_seed_not_number.pat",
+        "span": [
+          4,
+          5,
+          4,
+          9
+        ],
+        "message": "inside def 'f'"
+      }
+    ]
+  }
+]

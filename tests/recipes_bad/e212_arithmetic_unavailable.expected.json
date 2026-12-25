@@ -1,0 +1,35 @@
+[
+  {
+    "code": "E212",
+    "span": [
+      3,
+      5,
+      3,
+      12
+    ],
+    "message": "mul() is not available yet",
+    "hint": "this patina has no mul node: update patina, or build it from the tools `patina nodes` lists"
+  },
+  {
+    "code": "E212",
+    "span": [
+      3,
+      5,
+      3,
+      19
+    ],
+    "message": "add() is not available yet",
+    "hint": "this patina has no add node: update patina, or build it from the tools `patina nodes` lists"
+  },
+  {
+    "code": "E212",
+    "span": [
+      4,
+      5,
+      4,
+      10
+    ],
+    "message": "sub() is not available yet",
+    "hint": "this patina has no sub node: update patina, or build it from the tools `patina nodes` lists"
+  }
+]

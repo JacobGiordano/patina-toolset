@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E217",
+    "span": [
+      3,
+      9,
+      3,
+      21
+    ],
+    "message": "the recipe expands to more than 10000 nodes",
+    "hint": "the recipe builds too many nodes; simplify it or reuse values by name"
+  }
+]

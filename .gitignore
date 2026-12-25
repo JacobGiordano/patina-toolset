@@ -1,0 +1,7 @@
+worktrees/
+toolchain/
+.venv/
+__pycache__/
+out/
+.uv-cache/
+/reference/

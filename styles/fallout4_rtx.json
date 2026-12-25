@@ -1,0 +1,32 @@
+{
+  "id": "fallout4_rtx",
+  "name": "Fallout 4 RTX (200-Year Atompunk Photoreal)",
+  "era": "1950s retro-futuristic post-apocalyptic New England",
+  "age": "200 years of sun-bleaching, freeze-thaw winters, damp grime, and oxidation",
+  "aesthetic": "Grounded, physically accurate photoreal PBR remaster. Materials should look like real 200-year-old weathered objects under ray-traced lighting: calm, believable base materials buried under multi-scale dust, soot, oxidation, moss, and wear. Never glossy plastic, never cartoon clean.",
+  "colour_harmony": "Muted, sun-faded olive-grey, dusty ochre, oxidized rust-brown, and cool weathered slate; retro paint accents (teal, mustard yellow, faded red) are desaturated and sun-chalked.",
+  "anchor_palette": {
+    "wasteland_dust": "#8e8a7c",
+    "damp_soot": "#3f433c",
+    "oxidized_rust": "#7a462c",
+    "aged_moss": "#4c5742",
+    "weathered_concrete": "#767972",
+    "faded_road_yellow": "#967648",
+    "chalked_white": "#a5aa9e"
+  },
+  "guardrails": {
+    "albedo_srgb_range": [30, 225],
+    "saturation_max_p95": 0.68,
+    "roughness_nonmetal_min_p50": 0.62,
+    "roughness_nonmetal_max_p50": 0.96,
+    "min_normal_hp_std": 0.032,
+    "max_mid_metallic_pct": 12.0
+  },
+  "rules": [
+    "Build the calm, believable base object first (stone, asphalt, stamped metal, wood), then stack multiple independent colour-varied additive weathering layers on top (dust, soot, rust, moss, lime) crossing joints naturally.",
+    "Tar seams, oil stains, road paint, and old coatings are 200 years old: dry, oxidized, and matte (roughness 0.68..0.94), never fresh wet gloss unless explicitly a wet puddle.",
+    "Ground 1K/2K micro-relief in real local scan(...) detail or multi-scale warped worley; avoid smooth plastic faces or flat white_noise static.",
+    "Use brittle jagged cracks (crack_line with jagged=0.7..0.9, spall=0.6..0.85) and per-block fractures(...) for masonry/concrete.",
+    "Respect existing Fallout 4 mesh UV boundaries on uv_atlas and horizontal/vertical trim sheets: never shift or force-tile predefined panel borders or lane stripes."
+  ]
+}

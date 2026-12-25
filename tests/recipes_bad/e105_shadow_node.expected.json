@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E105",
+    "span": [
+      2,
+      1,
+      2,
+      6
+    ],
+    "message": "assigning to 'below' hides a word of the language",
+    "hint": "pick another name, e.g. below_mask"
+  }
+]

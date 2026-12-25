@@ -1,0 +1,60 @@
+[project]
+name = "patina"
+version = "1.0.0"
+description = "Game-ready PBR textures and props from short text recipes, made for AI agents"
+readme = "README.md"
+license = "MIT AND GPL-3.0-or-later"
+license-files = ["LICENSE", "patina/mesh/blender_worker/LICENSE"]
+authors = [{ name = "Kim2091" }]
+keywords = ["pbr", "texture", "material", "procedural", "gamedev", "wgpu", "rtx-remix", "mcp"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Games/Entertainment",
+    "Topic :: Multimedia :: Graphics",
+]
+requires-python = "==3.13.*"
+dependencies = [
+    "wgpu>=0.33,<0.34",
+    "numpy>=2.2",
+    "scipy>=1.15",
+    "Pillow>=11",
+    "pydantic>=2.10",
+    "xatlas==0.0.11",
+]
+
+[project.optional-dependencies]
+# The MCP server (`patina-mcp`, docs/mcp.md). Install with `uv sync --extra mcp`.
+mcp = ["mcp>=1.20,<2"]
+
+[project.scripts]
+patina = "patina.cli:main"
+patina-mcp = "patina.mcp_server:main"
+
+[project.urls]
+Repository = "https://github.com/Kim2091/patina-toolset"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-xdist>=3.9.0",
+    "mcp>=1.20,<2",  # tests/test_mcp_server.py; users install it with the extra 'mcp'
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["patina"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+markers = [
+    "gpu: needs a real graphics card",
+    "slow: 4K sizes; skipped unless PATINA_SLOW=1",
+]

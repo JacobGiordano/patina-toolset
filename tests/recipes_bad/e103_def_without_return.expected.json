@@ -1,0 +1,13 @@
+[
+  {
+    "code": "E103",
+    "span": [
+      1,
+      1,
+      1,
+      4
+    ],
+    "message": "def 'soft' has no return",
+    "hint": "end the def with: return <value>"
+  }
+]

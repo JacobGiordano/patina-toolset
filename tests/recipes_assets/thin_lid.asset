@@ -1,0 +1,6 @@
+# b2_thin_lid.asset: a lid 3 mm thick (an upside-down tray), made with a boolean, for the edge-distance
+# thin-lid test: the inner lip's edges must not reach the outer faces, nor the outer edges the inner ones.
+outer = box(size=(0.30, 0.20, 0.06), anchor="bottom_center", material="paint")
+cavity = box(size=(0.294, 0.194, 0.06), anchor="bottom_center").at(0, 0, -0.003)
+lid = boolean(outer, cavity, operation="difference")
+prop = mesh(parts=[lid], uv=atlas(resolution=512, padding=4), bake=["edge_convex", "edge_concave"])

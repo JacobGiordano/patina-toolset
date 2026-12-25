@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E208",
+    "span": [
+      4,
+      17,
+      4,
+      32
+    ],
+    "message": "mask_of(\"pain\") names no layer",
+    "hint": "did you mean 'paint'? earlier layers: paint"
+  },
+  {
+    "code": "E208",
+    "span": [
+      5,
+      9,
+      5,
+      26
+    ],
+    "message": "alpha_of(\"paint\") is used outside a layer",
+    "hint": "alpha_of() reads an earlier layer, so it only works inside a later layer's mask"
+  }
+]

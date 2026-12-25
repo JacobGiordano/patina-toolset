@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E203",
+    "span": [
+      1,
+      5,
+      1,
+      11
+    ],
+    "message": "levels(): missing input 'x'",
+    "hint": "signature: levels(x, in_lo=0, in_hi=1, gamma=1, out_lo=0, out_hi=1)"
+  },
+  {
+    "code": "E203",
+    "span": [
+      4,
+      5,
+      4,
+      19
+    ],
+    "message": "soft(): missing argument 'amount'",
+    "hint": "signature: soft(x, amount)"
+  }
+]

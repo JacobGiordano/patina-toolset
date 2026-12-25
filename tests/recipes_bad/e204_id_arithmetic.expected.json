@@ -1,0 +1,24 @@
+[
+  {
+    "code": "E204",
+    "span": [
+      2,
+      5,
+      2,
+      15
+    ],
+    "message": "cannot use * on Id and a number",
+    "hint": "arithmetic works on Gray and Color fields and numbers; turn ids into values with tile_random(x)"
+  },
+  {
+    "code": "E204",
+    "span": [
+      3,
+      5,
+      3,
+      9
+    ],
+    "message": "levels(): input 'x' expects Gray but got Id",
+    "hint": "turn ids into values with tile_random(x)"
+  }
+]
