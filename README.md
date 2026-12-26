@@ -2,21 +2,25 @@
 
 # Patina
 
-Patina makes game-ready PBR textures from short text recipes. It is built for AI coding agents (Claude Code, Codex, Cursor and others):
-you say what you want or show a picture, the agent writes the recipe, looks at the render and improves it. The recipes are plain text,
-so you can read, change and write them yourself too.
+**Patina** is a free, open-source toolset for making PBR textures and meshes with LLMs (Claude Code, Codex, Cursor, and others), **without using diffusion**, and with full control by the artist.
+
+### Why?
+
+Now I know what you're thinking: this is just another way to generate slop for game "remasters". It's not. I'm very much for artist control, and typically against AI for textures and meshes. That's exactly *why* I made this.
+
+Each texture is made from scratch, procedurally, like you would do in InstaMAT or Substance Designer. Instead of generating pixels, the LLM writes a short, readable recipe. You can go in and edit any part of it yourself, write the whole thing by hand, or collaborate with the LLM on the same file.
+
+The 20 materials below come with Patina. The LLM made them with my guidance and control.
 
 ![The 20 materials that come with Patina](docs/gallery.png)
 
-- **Everything is procedural.** No photos and no AI image generation: bricks are laid, chipped and smeared with mortar, cloth is woven thread
-  by thread, rust grows out of the bare steel. Any size up to 8K, repeating without a seam.
-- **All the maps**: colour, roughness, metal, height, normal and ambient occlusion, as PNG, as DDS, or as a ready RTX Remix mod.
-- **Remake a texture**: Patina measures an old game texture or a photo (where the bricks, boards, cracks and stains are, and their colours)
-  and starts the new one from that.
-- **Fast**: a 512 px preview in a fraction of a second on a recent graphics card, a 4K material in a few seconds.
-- **Detailed meshes from scratch**: smooth bodies from a few sketch points, pressed lines, real gaps and openings, and dozens of ready-made details (screws, grilles, lamps,
-  wheels, gauges ..), written as a short Python file, looked at after every change and measured against an old mesh. As glTF or for RTX Remix.
-- **Props too** (Linux): crates, barrels and pipes with their mesh, UV layout and textures, built in Blender in the background.
+- **Everything is procedural (up to 8K, seamless).** No photos and no diffusion: bricks are laid, chipped and smeared with mortar, cloth is woven thread by thread, rust grows out of bare steel. Any size up to 8K, repeating without a seam.
+- **All the PBR maps & exports:** Color, normal, roughness, metallic, height, and AO, exported as PNG, DDS, ready-to-use **RTX Remix** mods, **glTF**, and **Substance Designer** (`.sbs`) files.
+- **Start from an existing texture:** Patina measures the colors and layout of an old game texture or photo to give you a starting recipe, then shows yours side by side while you work. Nothing is upscaled.
+- **Live browser editor:** Live preview with a movable light, sliders, and version history. Your slider tweaks write straight back to the recipe, and you can click a spot on the material to leave notes for the agent.
+- **Fast:** A 512 px preview renders in a fraction of a second on a Vulkan GPU, and a 4K material in a few seconds.
+- **Detailed meshes from scratch:** Smooth bodies from a few sketch points, pressed lines, real gaps and openings, and dozens of ready-made details (screws, grilles, lamps, wheels, gauges), written as short Python files you can edit, inspected after every change and measured against an old mesh. Exportable as glTF or for RTX Remix.
+- **Props too** (Linux): Crates, barrels and pipes with their mesh, UV layout and textures, built in Blender in the background.
 
 ## Install
 
