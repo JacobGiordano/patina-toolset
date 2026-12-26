@@ -203,8 +203,7 @@ def recipe(mesh: Mesh) -> dict:
 
 def plain_recipe(colour, rough: float, metal: float, glow: float = 0.0) -> str:
     """The .pat text of a material that is the same everywhere. colour: linear."""
-    s = [f"{(x * 12.92 if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055):.5f}" for x in (min(max(float(c), 0.0), 1.0) for c in colour)]
-    c = f"color({', '.join(s)})"
+    c = f"color({', '.join(f'{min(max(float(x), 0.0), 1.0):.5f}' for x in colour)})"          # color() takes linear numbers
     return f"material(albedo={c}, roughness={rough:.4f}, metallic={metal:.4f}" + (f", emissive={c}" if glow else "") + ")\n"
 
 

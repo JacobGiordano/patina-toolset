@@ -137,6 +137,7 @@ class Skin:
         h = hashlib.sha256(json.dumps([self.pixels, self.edge, self.parts]).encode() + Path(__file__).read_bytes())
         for f in ("bake.py", "bake.wgsl"):
             h.update(Path(__file__).with_name(f).read_bytes())
+        h.update((Path(__file__).parents[1] / "mesh" / "uv.py").read_bytes())                        # the unwrap is kept too
         for a in (self.P, self.N, self.T, *(x for w in self.whole for x in w)):
             h.update(np.ascontiguousarray(a).tobytes())
         return h.hexdigest()[:32]
@@ -278,7 +279,7 @@ def _unwrap(mesh, grid: int):
     d = hi * 0.88
     for _ in range(24):
         a = UV._pack_charts(ch, grid, PAD, float(np.float32(d)))
-        if UV._fits(a, grid):
+        if UV._fits(a, grid, ch, d):
             lo, best = d, (a, float(np.float32(d)))
         else:
             hi = d

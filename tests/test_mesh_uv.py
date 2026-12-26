@@ -231,3 +231,50 @@ def test_packed_mesh_round_trips_through_npz(packed, tmp_path):
     p = packed["beveled_box_pair"][1].mesh
     p.save(tmp_path / "packed.npz")
     assert frozen.load(tmp_path / "packed.npz").content_hash() == p.content_hash()
+
+
+# ------------------------------------------------------------------ small triangles and lone charts
+
+
+def _flat(position, normal, triangles):
+    from patina.mesh.frozen import from_arrays
+
+    z = np.zeros(len(triangles), np.uint32)
+    return from_arrays({
+        "position": np.float32(position), "normal": np.float32(normal), "triangles": np.uint32(triangles),
+        "tri_part": z, "tri_material": z, "sharp_segments": np.zeros((0, 6), np.float32),
+        "sharp_convex": np.zeros(0, np.uint32), "sharp_part": np.zeros(0, np.uint32),
+        "sharp_normals": np.zeros((0, 6), np.float32)}, {"parts": ["a"], "materials": ["m"]})
+
+
+def _quad(w, h):
+    return _flat([[0, 0, 0], [w, 0, 0], [0, h, 0], [w, h, 0]], [[0, 0, 1]] * 4, [[0, 1, 2], [1, 3, 2]])
+
+
+@pytest.mark.parametrize("height", [0.0, 1e-14])
+def test_triangles_xatlas_ignores_get_island_0(height):
+    quads = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [2, 0, 0], [2, 1, 0], [2, 1, 1], [2, 0, 1]]
+    m = _flat([*quads, [4, 0, 0], [5, 0, 0], [4.5, height, 0]], [[0, 0, 1]] * 4 + [[1, 0, 0]] * 4 + [[0, 0, 1]] * 3,
+              [[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7], [8, 9, 10]])
+    L = uv.pack(m, 256)
+    assert L.mesh.tri_island.tolist() == [1, 1, 2, 2, 0]
+    assert len(L.islands) == 2
+
+
+@pytest.mark.parametrize("side", [1e-3, 4e-4, 5e-5])
+def test_tiny_triangles_get_a_place(side):
+    L = uv.pack(_quad(side, side), 256, texel_density=100 / side)
+    assert L.mesh.tri_island.tolist() == [1, 1]
+    assert np.abs(uv.signed_uv_area(L.mesh, 256)) == pytest.approx([5000, 5000], rel=0.03)
+
+
+@pytest.mark.parametrize("w, h", [(1, 1), (1, 0.05)])
+def test_a_lone_chart_is_not_shrunk_unnoticed(w, h):
+    m = _quad(w, h)
+    L = uv.pack(m, 256)                                 # never returned: every density seemed to fit
+    assert 240 < L.texel_density <= 256
+    assert L.islands[0].density >= L.texel_density * 0.99
+    with pytest.raises(uv.UVPackError) as e:
+        uv.pack(m, 256, texel_density=1000)
+    assert [d.code for d in e.value.diagnostics] == ["E432"]
+    assert e.value.diagnostics[0].data["largest_fitting"] == pytest.approx(L.texel_density)

@@ -50,6 +50,7 @@ from patina.mesh.frozen import FrozenMesh, from_arrays
 DENSITY_TOLERANCE = 0.20       # W320 when an island is more than 20% off nominal
 MIN_CHECKED_TEXELS = 64.0      # islands below this UV area (texels) are not checked for W320
 MIN_RESOLUTION, MAX_RESOLUTION = 64, 8192
+XATLAS_UNITS = 1000.0          # xatlas gets millimetres: it ignores triangles under about 1.2e-7 square units, 0.12 mm2 in metres
 SEARCH_STEPS = 14              # bisection steps for the auto density (about 0.01% of the range)
 
 # Every option, written out, so a change in the binding's defaults cannot change our output.
@@ -92,7 +93,7 @@ class AtlasSettings:
     def record(self) -> dict:
         """The settings part of a cache key (internals 7.2)."""
         return {"uv": "xatlas", "xatlas": xatlas_version(), "resolution": self.resolution,
-                "texel_density": self.texel_density, "padding": self.padding,
+                "texel_density": self.texel_density, "padding": self.padding, "units_per_metre": XATLAS_UNITS,
                 "chart_options": CHART_OPTIONS, "pack_options": PACK_OPTIONS}
 
 
@@ -245,7 +246,7 @@ def compute_charts(mesh: FrozenMesh) -> _Charts:
     groups = face_groups(mesh)
     n_groups = int(groups.max()) + 1
     total = float(mesh.triangle_areas().sum())
-    tpu1 = 1024.0 / math.sqrt(max(total, 1e-12))   # any scale works; only the charts are kept
+    tpu1 = 1024.0 / math.sqrt(max(total, 1e-12)) / XATLAS_UNITS   # any scale works; only the charts are kept
     atlas = xatlas.Atlas()
     tri_lists, vert_lists = [], []
     for g in range(n_groups):
@@ -253,7 +254,7 @@ def compute_charts(mesh: FrozenMesh) -> _Charts:
         verts, local = np.unique(mesh.triangles[tris], return_inverse=True)
         tri_lists.append(tris)
         vert_lists.append(verts)
-        atlas.add_mesh(np.ascontiguousarray(mesh.position[verts], np.float32),
+        atlas.add_mesh(np.ascontiguousarray(mesh.position[verts] * XATLAS_UNITS, np.float32),
                        np.ascontiguousarray(local.reshape(-1, 3), np.uint32),
                        np.ascontiguousarray(mesh.normal[verts], np.float32))
     co, po = _options(0, 0, tpu1)
@@ -270,8 +271,8 @@ def compute_charts(mesh: FrozenMesh) -> _Charts:
         if len(idx) != len(tri_lists[g]):
             raise RuntimeError(f"xatlas changed the triangle count of face group {g}")
         xref.append(vert_lists[g][np.asarray(vmap, np.int64)])
-        uvs.append(np.asarray(uv, np.float64) * np.array([atlas.width, atlas.height]) / tpu1)
-        vchart.append(np.asarray(chart, np.int64))
+        uvs.append(np.asarray(uv, np.float64) * np.array([atlas.width, atlas.height]) / (tpu1 * XATLAS_UNITS))
+        vchart.append(np.asarray(chart).astype(np.int32).astype(np.int64))   # uint32 from the binding: 0xFFFFFFFF is -1, ignored
         tri1[tri_lists[g]] = idx + off
         off += len(vmap)
     xref = np.concatenate(xref)
@@ -313,14 +314,30 @@ def _pack_charts(ch: _Charts, resolution, padding, tpu):
     import xatlas
 
     atlas = xatlas.Atlas()
-    atlas.add_uv_mesh(ch.uv, ch.triangles, ch.chart.reshape(-1, 1))
-    co, po = _options(resolution, padding, tpu)
+    atlas.add_uv_mesh(np.ascontiguousarray(ch.uv * XATLAS_UNITS, np.float32), ch.triangles, ch.chart.reshape(-1, 1))
+    co, po = _options(resolution, padding, tpu / XATLAS_UNITS)
     atlas.generate(co, po, False)
     return atlas
 
 
-def _fits(atlas, resolution) -> bool:
-    return atlas.atlas_count == 1 and atlas.width <= resolution and atlas.height <= resolution
+def _edge_lengths(uv, tri) -> np.ndarray:
+    p = np.asarray(uv, np.float64)[np.asarray(tri, np.int64).reshape(-1, 3)]
+    return np.linalg.norm(p - np.roll(p, -1, axis=1), axis=2)
+
+
+def _fits(atlas, resolution, ch: _Charts, tpu) -> bool:
+    """Is everything on one square, at the density that was asked for?
+
+    xatlas shrinks a chart that is larger than the square and still reports the density asked for, so
+    the edges are measured. Otherwise it only ever enlarges a chart, to whole texels.
+    """
+    if atlas.atlas_count != 1 or atlas.width > resolution or atlas.height > resolution:
+        return False
+    _, idx, uv = atlas.get_mesh(0)
+    got = _edge_lengths(np.asarray(uv, np.float64) * np.array([atlas.width, atlas.height]), idx)
+    asked = _edge_lengths(ch.uv, ch.triangles) * tpu
+    placed = ch.chart > 0                                   # ignored triangles get no place
+    return not np.any(got[placed] < asked[placed] * (1 - 1e-3) - 2e-3)      # texels; the slack is for float32
 
 
 def pack(mesh: FrozenMesh, resolution: int = 2048, texel_density: float | None = None,
@@ -348,7 +365,7 @@ def pack(mesh: FrozenMesh, resolution: int = 2048, texel_density: float | None =
     if texel_density is not None:
         tpu = float(texel_density)
         atlas = _pack_charts(ch, resolution, padding, tpu)
-        if not _fits(atlas, resolution):
+        if not _fits(atlas, resolution, ch, tpu):
             best = _search_density(ch, resolution, padding)
             raise UVPackError([_diag(
                 "E432", f"the UV islands do not fit one {resolution} x {resolution} atlas at "
@@ -366,18 +383,18 @@ def _search_density(ch: _Charts, resolution, padding) -> float:
     """Largest texels-per-metre that still fits one atlas, by bisection (deterministic)."""
     area = float(np.abs(_signed_area(ch.uv, ch.triangles)).sum())
     lo = hi = math.sqrt(resolution * resolution * 0.7 / max(area, 1e-12))
-    while not _fits(_pack_charts(ch, resolution, padding, lo), resolution):
+    while not _fits(_pack_charts(ch, resolution, padding, lo), resolution, ch, lo):
         hi, lo = lo, lo * 0.7
         if lo < 1e-6:
             raise UVPackError([_diag("E432", "the UV islands do not fit the atlas at any density",
                                      hint="raise the resolution or lower the padding")])
     if hi == lo:
         hi = lo * 1.3
-        while _fits(_pack_charts(ch, resolution, padding, hi), resolution):
+        while _fits(_pack_charts(ch, resolution, padding, hi), resolution, ch, hi):
             lo, hi = hi, hi * 1.3
     for _ in range(SEARCH_STEPS):
         mid = float(np.float32(0.5 * (lo + hi)))
-        if _fits(_pack_charts(ch, resolution, padding, mid), resolution):
+        if _fits(_pack_charts(ch, resolution, padding, mid), resolution, ch, mid):
             lo = mid
         else:
             hi = mid

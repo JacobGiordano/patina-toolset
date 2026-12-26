@@ -168,3 +168,15 @@ def test_worn_things_in_files_and_pictures(worn, tmp_path):
     assert read(glb).triangles == load(worn).whole().triangles and len(list(out.rglob("*.dds"))) >= 9
     assert cli.main(["sheet", str(worn), "-o", str(tmp_path / "a.png"), "--view", "30,20", "--width", "512", "--quick"]) == 0
     assert np.asarray(Image.open(tmp_path / "a.png").convert("RGB")).std() > 10
+
+
+def test_a_plain_stuff_has_the_colour_that_was_asked_for():
+    from patina.lang import compile_recipe
+    from patina.model.build import plain_recipe
+    from patina.shape.stuff import linear
+    from patina.core.evaluator import evaluate
+
+    want = linear("#144080")
+    r = evaluate(compile_recipe(plain_recipe(want, 0.6, 0.0, 2.0), "plain", require_material=True).ir, size=(16, 16))
+    for channel in ("albedo", "emissive"):
+        assert np.asarray(r.fields[channel])[..., :3].reshape(-1, 3).mean(0) == pytest.approx(want, abs=2e-3)
