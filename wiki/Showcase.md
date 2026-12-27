@@ -12,6 +12,18 @@ Salvaged bricks from many houses in thick smeared mortar. [See the recipe](../pr
 
 ![Old brick wall: the surface, a ball and the maps](images/showcase/old-brick-wall.webp)
 
+### Red brick wall
+
+Factory bricks in clean joints, a few of them pale or overburnt. [See the recipe](../presets/red_brick_wall.pat)
+
+![Red brick wall: the surface, a ball and the maps](images/showcase/red-brick-wall.webp)
+
+### Rustic brick wall
+
+Buff bricks with torn skin, smoky middles and spots of melted iron. [See the recipe](../presets/rustic_brick_wall.pat)
+
+![Rustic brick wall: the surface, a ball and the maps](images/showcase/rustic-brick-wall.webp)
+
 ### Rough stone wall
 
 Broken field stones in lime mortar. [See the recipe](../presets/rough_stone_wall.pat)
