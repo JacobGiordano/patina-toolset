@@ -61,7 +61,7 @@ def bricks_passes(plan):
     tests=TestSpec(
         reference_tol=2e-3, reference_id_share=2e-3,
         # sand, blots and film are finer than a texel at 512 with 24 courses; tests/test_brick_walls.py holds large bricks to much less
-        res_tol_outputs={"brick": 0.09, "core": 0.01, "tone": 0.055, "spots": 0.063, "holes": 0.115, "chip": 0.021, "film": 0.086, "mottle": 0.053, "speck": 0.057},
+        res_tol_outputs={"height": 0.0045, "brick": 0.09, "core": 0.01, "tone": 0.055, "spots": 0.063, "holes": 0.115, "chip": 0.021, "film": 0.086, "mottle": 0.053, "speck": 0.057},
         skip=("roll",), skip_reason="mortar, stains and sand are anchored to the tile, so rolling the id is not meant to roll them"),
     doc="A brick wall, brick by brick: modern, rustic, hand-made, salvaged. Laid in a bond, or on the bricks patina measure --rows bricks found in a picture (id=, size= the height "
         "of a course). Most bricks are ordinary and a few are not: rough, chipped, overburnt. Mortar clings to them, sandy where its skin has washed off, and fills what broke off. "
