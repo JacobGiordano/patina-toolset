@@ -92,3 +92,40 @@ def test_a_trench_sees_the_same_sky_at_every_size(gpu_device, monkeypatch):
         h = np.ones((n, n), np.float32)
         h[:, 128 - w:128 + w] = 0
         assert middle(h, w / n) / middle(None, 0.0) == pytest.approx(0.67, abs=0.03), w
+
+
+def test_from_a_low_angle_things_stand_where_they_should(gpu_device):
+    """A bright wall across a dark tile: from 30 degrees its side shows below its top."""
+    n, high = 128, 0.125
+    h, a = np.zeros((n, n), np.float32), np.full((n, n, 3), 0.02, np.float32)
+    h[48:80], a[48:80] = 1, 0.9
+    m = {**flat(n, height=h), "albedo": a}
+    x = K.trace(m, depth=high, spp=16, above=30, device=gpu_device).mean((1, 2))
+    assert len(x) == 64
+    # the middle of the height lies in the middle of the picture: a row is y * sin 30 - (z - half the height) * cos 30
+    row = lambda y, z: y * 0.5 - (z - high / 2) * n * np.cos(np.pi / 6)  # noqa: E731
+    on = np.flatnonzero(x > 0.15)
+    assert on[0] == pytest.approx(row(48, high), abs=1.5) and on[-1] + 1 == pytest.approx(row(80, high / 2), abs=1.5)      # the lower half of the side has the ground's texel
+    assert K.trace(flat(32), depth=0.05, spp=64, above=90, device=gpu_device).mean() == pytest.approx(1, abs=0.02)
+    # rough ground is brighter with the sun behind the viewer, darker against it, and as bright as from above on average
+    x = [K.trace(flat(32), depth=0.05, spp=64, above=30, sun=(0.735 * np.sin(t), 0.735 * np.cos(t), 0.68), device=gpu_device).mean() for t in np.arange(8) * np.pi / 4]
+    assert x[0] > 1.2 > 0.8 > x[4] and np.mean(x) == pytest.approx(1, abs=0.04)
+
+
+def test_the_relief_sheet(tmp_path, capsys):
+    import json
+
+    from PIL import Image
+
+    from patina import cli
+
+    f = tmp_path / "a.pat"
+    f.write_text('b = tiles(count=(4, 4), gap=0.05).height\nmaterial(albedo="#808080", roughness=0.7, metallic=0, height=b, relief=0.1, tile_size=1)\n')
+    assert cli.main(["sheet", str(f), "--mode", "relief", "--size", "128"]) == 0
+    said = capsys.readouterr().out
+    assert "100 mm deep" in said and "stretched" in said and Image.open(tmp_path / "a.relief.png").width > 1900
+    assert cli.main(["sheet", str(f), "--mode", "relief", "--size", "128", "--crop", "8,8,32", "--json", "-o", str(tmp_path / "b.png")]) == 0
+    r = json.loads(capsys.readouterr().out)
+    assert r["crop"] == [8, 8, 32] and r["steep_pct"] > 2 and (tmp_path / "b.png").is_file()
+    for wrong in (["--crop", "8,8"], ["--crop", "0,0,999"], ["--against", str(f)]):
+        assert cli.main(["sheet", str(f), "--mode", "relief", "--size", "128", *wrong]) != 0

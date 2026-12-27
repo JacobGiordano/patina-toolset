@@ -1,4 +1,4 @@
-// Path-traced view straight down on a tile, for judging materials (patina/preview/compare.py): a sun with a soft edge and a sky, both
+// Path-traced view straight down on a tile, or from a low angle (relief.py), for judging materials (patina/preview/compare.py): a sun with a soft edge and a sky, both
 // found by rays that march through the height field, and light that bounces from stone to stone. No ao map and no ambient
 // term: what lies deep is dark because little light gets there, as in RTX Remix. BSDF and light tables: openpbr.wgsl, in front.
 //   tA = albedo (linear), roughness    tB = normal (y down), height in TEXELS above the lowest point    tC = metallic, the highest point within 8 texels, within 32
@@ -6,9 +6,10 @@
 
 struct Params {
     size: vec4<u32>,     // tile n, crop width, first pass index, paths per pixel in this dispatch
-    crop: vec4<u32>,     // crop x, y, bounces, 0
+    crop: vec4<u32>,     // crop x, y, bounces, rows of the picture
     sun: vec4<f32>,      // direction to the sun, its irradiance
     sky: vec4<f32>,      // sky radiance, highest point (texels), sun's angular radius, 0
+    eye: vec4<f32>,      // direction to the viewer; w = 1: not straight above
 };
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var tA: texture_2d<f32>;
@@ -81,7 +82,7 @@ fn frame(n: vec3<f32>, a: vec3<f32>) -> vec3<f32> {
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let w = P.size.y;
-    if (gid.x >= w || gid.y >= w) { return; }
+    if (gid.x >= w || gid.y >= P.crop.w) { return; }
     let N = i32(P.size.x);
     let index = gid.y * w + gid.x;
     state = (index * 1973u + P.size.z * 9277u + 26699u) | 1u;
@@ -89,8 +90,14 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     var sum = vec3<f32>(0.0);
     for (var path = 0u; path < P.size.w; path++) {
         let px = vec2<f32>(P.crop.xy + gid.xy) + vec2<f32>(rnd(), rnd());
-        var pos = vec3<f32>(px, height(px));
+        var pos = vec3<f32>(px, 0.0);
         var v = vec3<f32>(0.0, 0.0, 1.0);
+        if (P.eye.w > 0.0) {                                                // the middle of the relief lies in the middle of the picture
+            v = P.eye.xyz;
+            let q = vec3<f32>(px.x, f32(P.crop.y) + (px.y - f32(P.crop.y)) / v.z, 0.5 * P.sky.y);
+            let o = q + v * (0.5 * P.sky.y / v.z);
+            pos = o - v * max(march(o, -v), 0.0);
+        } else { pos.z = height(px); }
         var thr = vec3<f32>(1.0);
         for (var bounce = 0u; bounce <= P.crop.z; bounce++) {
             let c = vec2<i32>(op_wrap(i32(floor(pos.x)), N), op_wrap(i32(floor(pos.y)), N));

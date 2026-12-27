@@ -45,9 +45,10 @@ def _highest(z: np.ndarray, r: int) -> np.ndarray:
     return z
 
 
-def trace(maps: dict, *, depth: float, crop=None, spp: int = 48, bounces: int = BOUNCES, sun=SUN, device=None) -> np.ndarray:
+def trace(maps: dict, *, depth: float, crop=None, spp: int = 48, bounces: int = BOUNCES, sun=SUN, above: float | None = None, device=None) -> np.ndarray:
     """Linear radiance (w, w, 3), scaled so that a white level surface in the open is 1. maps: albedo linear, normal (unit, y down),
-    roughness, metallic, height 0..1; depth in tile widths; crop (x, y, w) in texels."""
+    roughness, metallic, height 0..1; depth in tile widths; crop (x, y, w) in texels.
+    above: seen from so many degrees above the surface, from the lower border of the tile, instead of straight down; the picture is then lower by the sine of it."""
     import wgpu
 
     n = maps["albedo"].shape[0]
@@ -60,11 +61,16 @@ def trace(maps: dict, *, depth: float, crop=None, spp: int = 48, bounces: int = 
     ts = r.upload([np.asarray(a, np.float32) for a in layers])
     acc = dev.create_buffer(size=w * w * 16, usage=B.STORAGE | B.COPY_SRC)
     pipe, s = _pipeline(dev), np.asarray(sun, float) / np.linalg.norm(sun)
+    rows, eye = w, (0.0, 0.0, 1.0, 0.0)
+    if above is not None:
+        from patina.preview.relief import rows_of
+
+        rows, eye = rows_of(w, above), (0.0, float(np.cos(np.radians(above))), float(np.sin(np.radians(above))), 1.0)
     step = 4
     for i in range(0, spp, step):
         ub = dev.create_buffer_with_data(usage=B.UNIFORM, data=struct.pack(
-            "<4I4I4f4f", n, w, i, min(step, spp - i), x, y, bounces, 0, *s, SUN_SHARE * np.pi / s[2],
-            1 - SUN_SHARE, float(z.max()), SUN_RADIUS, 0.0))
+            "<4I4I4f4f4f", n, w, i, min(step, spp - i), x, y, bounces, rows, *s, SUN_SHARE * np.pi / s[2],
+            1 - SUN_SHARE, float(z.max()), SUN_RADIUS, 0.0, *eye))
         bg = dev.create_bind_group(layout=pipe.get_bind_group_layout(0), entries=[
             {"binding": 0, "resource": {"buffer": ub}}, *({"binding": 1 + k, "resource": t.create_view()} for k, t in enumerate(ts.textures)),
             {"binding": 4, "resource": r.brdf_texture().create_view()}, {"binding": 5, "resource": {"buffer": acc}}])
@@ -72,10 +78,10 @@ def trace(maps: dict, *, depth: float, crop=None, spp: int = 48, bounces: int = 
         cp = enc.begin_compute_pass()
         cp.set_pipeline(pipe)
         cp.set_bind_group(0, bg)
-        cp.dispatch_workgroups((w + 7) // 8, (w + 7) // 8)
+        cp.dispatch_workgroups((w + 7) // 8, (rows + 7) // 8)
         cp.end()
         dev.queue.submit([enc.finish()])
-    out = np.frombuffer(dev.queue.read_buffer(acc), np.float32).reshape(w, w, 4)
+    out = np.frombuffer(dev.queue.read_buffer(acc), np.float32).reshape(w, w, 4)[:rows]
     img = out[..., :3] / out[..., 3:]
     r.release(ts)
     acc.destroy()

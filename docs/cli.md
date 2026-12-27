@@ -27,6 +27,7 @@ patina describe NAME... [--json]        # parameters, ranges, defaults, inputs, 
 patina mesh FILE.asset [--json] [-o out.npz] [--no-cache] [--allow-blender-version]
 patina bake FILE.asset [--size N] [--maps ao,edge_convex,edge_concave] [-o DIR] [--json] [--no-cache]
 patina export FILE.asset -o DIR [--replaces mesh_<HEX16>] [--format usda|glb|usda+glb] [--profile remix:fallout4]
+patina sheet FILE --mode relief [--size 1024] [--crop X,Y,W]                 # deep relief from a low angle, steep places marked
 patina sheet FILE.asset [--mode clay|wire|normals|uv_checker|parts|textured|uv_layout|ghost|all]
              [--texture ao|edge_convex|edge_concave|IMAGE] [--figure] [-o out.png] [--json]
 patina ops [--group G] [--json]         # the asset language: parts, profiles, methods, maps, units

@@ -83,7 +83,7 @@ numbers into the recipe header, then build to them (`docs/authoring.md`):
 | W251 | a multiply layer darkens to near black | the factor is linear: a light tint (`#e0d8cc`; the hint gives the hex you meant), or a normal blend at partial opacity |
 | W270 | two generators with the same seed | give each its own `seed=` |
 | W271 | a layer mask or `mix` weight can leave 0..1 (a sum like `gap * (0.3 + 1.3 * x)`) | the hint names the expression; scale it back or smoothstep after the sum |
-| W280 | normals very steep | lower `relief` or the layer's thickness/depth |
+| W280 | normals very steep | lower `relief` or the layer's thickness/depth; `patina sheet FILE --mode relief` shows it from a low angle with its true depth, steep places in orange |
 | E301 | `relief` in an asset's material | heights are metres; leave `relief` out |
 | E303 | a tile-only node in an asset (`mirror`, `repeat`, ...) | 3D noise or `triplanar(...)` |
 | W310 | 2D noise or pattern in an asset's material | `fbm3d(prop.position, ...)`, `worley3d`, `triplanar` |
