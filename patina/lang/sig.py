@@ -389,7 +389,7 @@ _MARKS = ("points", "scatter")
 _MARKS_HINT = ("marks at chosen spots are points([(x, y), ...], size=...); many random ones are "
                "scatter(count=...)")
 NODE_CONCEPTS: dict[str, tuple[tuple[str, ...], str]] = {
-    "bricks": (("masonry", "brick_faces", "tiles"), "walls are masonry(count=(8, 20), wear=0.45), bricks seen close up brick_faces(id=m.id) on top of it; "
+    "bricks": (("bricks", "masonry", "tiles"), "brick walls are bricks(count=(8, 24)), from a photo: patina start bricks PHOTO; blocks and field stones masonry(count=(8, 20), wear=0.45); "
                "a plain grid with every other row shifted is tiles(count=(4, 8), row_offset=0.5)"),
     **{w: (_RUNS, _RUNS_HINT) for w in (
         "streak", "streaks", "run", "runs", "drip", "drips", "dribble", "dribbles", "rundown",

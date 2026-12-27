@@ -6,7 +6,7 @@ each main colour, and on request the outlines of the pieces, round spots and lin
 
 It holds places and large areas only. A cell is never smaller than MIN_CELL pixels of the original: the detail is made anew, not copied.
 
-Everything is found on a copy of S x S pixels (S = 256), whatever the size of the original.
+Everything is found on a copy of S x S pixels (S = 256), whatever the size of the original; only bricks (patina/preview/bricks.py) on a larger one.
 """
 
 from __future__ import annotations
@@ -512,6 +512,25 @@ def stands(lum, rgb, joints: str, width: float, wrap: str) -> bool:
     return bool(down > 1.4 * across)
 
 
+def goes_on(g: np.ndarray) -> bool:
+    """Does the fine detail along the left border go on at the right one? It does so even where a joint lies on the border, which looks like a break. What all
+    columns share does not count: courses meet at the borders of every straight photo of a wall. Of 80 pictures those that repeat are 0.3 to 1 times as alike there
+    as neighbours are inside, their cut-outs and nearly all photos 0.2 at most."""
+    g = g - g.mean(1, keepdims=True)
+
+    def fine(i):
+        v = g[:, i] - g[:, i].mean(0)
+        k = np.ones(17) / 17
+        return v - np.stack([np.convolve(np.pad(v[:, c], 8, mode="edge"), k, "valid") for c in range(3)], -1)
+
+    def alike(a, b):
+        return float((a * b).sum() / math.sqrt((a * a).sum() * (b * b).sum() + 1e-12))
+
+    n = g.shape[1]
+    inside = np.median([alike(fine(i), fine(i + 1)) for i in np.linspace(0, n - 2, min(n - 1, 24)).astype(int)])
+    return alike(fine(0), fine(-1)) > max(0.3, 0.5 * inside)
+
+
 def repeats(path: str | Path) -> str:
     """Which way a picture repeats, "both", "x", "y" or "none": opposite borders that fit differ no more than neighbours inside the picture do where it is
     busy. The limits fit 27 game textures of which it is known."""
@@ -520,7 +539,8 @@ def repeats(path: str | Path) -> str:
     for g in (im, im.transpose(1, 0, 2)):
         inside = np.abs(np.diff(g, axis=1)).mean((0, 2))
         edge = float(np.abs(g[:, 0] - g[:, -1]).mean())
-        fits.append(edge <= 1.3 * float(np.percentile(inside, 90)) + 1e-3 and edge <= 1.05 * float(inside.max()) + 1e-3)
+        usual = edge <= 1.3 * float(np.percentile(inside, 90)) + 1e-3
+        fits.append(edge <= 1.05 * float(inside.max()) + 1e-3 and (usual or goes_on(g)))
     return {(True, True): "both", (True, False): "x", (False, True): "y"}.get(tuple(fits), "none")
 
 
@@ -613,11 +633,14 @@ def find_rows(lum, rgb, joints, width, wrap, area, uncut=False, ok=None) -> list
     return out
 
 
-def doubtful(pieces: list[Piece]) -> str | None:
+def doubtful(pieces: list[Piece], joints: str = "") -> str | None:
     """What to do when too many joints could not be seen: the layout is then a guess, however well the colours fit."""
     guessed = sum(p.guess for p in pieces)
     if len(pieces) < 6 or guessed <= 0.4 * len(pieces):
         return None
+    if joints.startswith("bricks"):
+        return (f"{guessed} of {len(pieces)} bricks are a guess, because their joints can hardly be seen. Look at the measured picture (guessed bricks are red). If they do not sit on the "
+                "real ones, say how the joints look, --rows bricks,light or bricks,dark or \"bricks,#rrggbb\", or give a part that is clearer: --area x0,y0,x1,y1")
     return (f"{guessed} of {len(pieces)} pieces are a guess, because their joints can hardly be seen: the layout is probably wrong. Look at the measured picture (guessed pieces "
             "are red). If they do not sit on the real ones, measure again with the other kind of joint (light / dark) or its colour as seen in the original, --rows \"#rrggbb\"; "
             "if that does not help, write the rows yourself (patina guide, 'A recipe')")
@@ -882,6 +905,8 @@ class Measured:
     wants_spots: bool = False
     turns: int = 0                                  # quarter turns to the right that set it up again (--upright)
     joints: str = ""
+    wall: object = None                             # patina/preview/bricks.py, Colours: --rows bricks
+    course: float = 0.0                             # height of a course, a fraction of the picture
 
 
 def where(t: np.ndarray) -> str:
@@ -927,7 +952,7 @@ def measure(path: str | Path, *, wrap: str = "both", cells: int | None = None, s
         out.turns = 1
         out.notes.append("everything was measured lying on its side (the picture too): build the material with rows that run across, then turn every map "
                          "back with rotate90(x, turns=m_turns)")
-    elif rows and stands(lum, small, rows, (joint or max(w / 40, 2)) * px, wrap):
+    elif rows and not rows.startswith("bricks") and stands(lum, small, rows, (joint or max(w / 40, 2)) * px, wrap):
         out.notes.append("the joints run from top to bottom, not across: measure again with --upright")
     if h != w:
         exact = exact[((np.arange(w) + 0.5) / w * h).astype(int)]
@@ -977,11 +1002,13 @@ def measure(path: str | Path, *, wrap: str = "both", cells: int | None = None, s
     if pieces or rows:
         jw = (joint or max(w / 40, 2)) * px
         out.joints = pieces or rows
-        if rows:
+        if rows and rows.startswith("bricks"):
+            _wall(out, im, rows.partition(",")[2], wrap, area, without, cells, lambda joints: find_rows(lum, small, joints, jw, wrap, box, uncut, None if whole_ok.all() else whole_ok))
+        elif rows:
             out.pieces = find_rows(lum, small, rows, jw, wrap, box, uncut, None if whole_ok.all() else whole_ok)
         else:
             out.pieces = [p for p in find_pieces(lum, small, pieces, jw, wrap, [(x * px, y * S / h) for x, y in seeds or []]) if within(*p.pts.mean(0))]
-        if rows and (doubt := doubtful(out.pieces)):
+        if rows and (doubt := doubtful(out.pieces, rows)):
             out.notes.append(doubt)
         if out.pieces:
             mask = draw(out.pieces, wrap)
@@ -996,9 +1023,13 @@ def measure(path: str | Path, *, wrap: str = "both", cells: int | None = None, s
             if middle.sum() > 0.25 * between.sum():
                 between = middle
             out.tables["m_joint_color"] = (stored(by_part(lin, between & ok, n, 0.05, wrap)), True, False, "colour between the pieces only")
+            if out.wall:
+                out.tables["m_piece_color"] = (stored(out.wall.clay), True, False, "colour of the bricks only, fine enough to show how each of them changes; no joints, no light")
+                out.tables["m_film"] = (out.wall.film, False, False, "where mortar sits on the bricks: cut it with smoothstep and some noise, its borders are torn, not soft")
+                out.tables["m_joint_color"] = (stored(out.wall.bed), True, False, "colour of the mortar only, without the shadows on it")
         else:
             owner = None
-            out.notes.append("no pieces were found: try the other kind of joint (light / dark), its colour (#rrggbb), or --seeds with one point per piece")
+            out.notes.append("no bricks were found: say how the joints look, --rows bricks,light or bricks,dark or \"bricks,#rrggbb\"" if (rows or "").startswith("bricks") else "no pieces were found: try the other kind of joint (light / dark), its colour (#rrggbb), or --seeds with one point per piece")
     else:
         owner = None
     # what lies on top, how much of it is gone, and what is beneath
@@ -1012,7 +1043,7 @@ def measure(path: str | Path, *, wrap: str = "both", cells: int | None = None, s
         for i in range(1, len(out.pieces) + 1):
             one = owner == i
             two = one & top_mask
-            out.piece_color.append(hex_of(stored(lin[two if two.sum() > 3 else one if one.any() else top_mask].mean(0))))
+            out.piece_color.append(hex_of(stored(out.wall.each[i - 1] if out.wall else lin[two if two.sum() > 3 else one if one.any() else top_mask].mean(0))))
     out.steps = brightness_steps(lin, lum, ok if owner is None or (owner > 0).mean() < 0.2 else ok & (owner > 0))
     out.level = level_lines(lum, wrap) if level else None
     out.wants_spots = bool(spots)
@@ -1025,6 +1056,57 @@ def measure(path: str | Path, *, wrap: str = "both", cells: int | None = None, s
         out.lines = find_lines(lum, lines, (line_width or w / 60) * px, wrap, max(S / 24, 6))
         out.lines = [q for q in out.lines if within(*q[0].mean(0))][:300]
     return out
+
+
+def _wall(out: Measured, im, joints: str, wrap: str, area, without, cells, straight) -> None:
+    """--rows bricks: its bricks and what the node bricks needs to look like them. joints: "" = found by themselves, else as for --rows, laid by straight()"""
+    from patina.preview import bricks as B
+
+    h, w = im.shape[:2]
+    k = B.MOST / max(h, w) if max(h, w) > B.MOST else max(768 / max(h, w), 1.0)
+    H, W = max(round(h * k), 1), max(round(w * k), 1)
+    a = np.asarray(Image.fromarray((im * 255 + 0.5).astype(np.uint8)).resize((W, H), Image.Resampling.LANCZOS), np.float64) / 255
+    ok = np.ones((H, W), bool)
+    for x0, y0, x1, y1 in without or []:
+        ok[max(int(y0 * k), 0):math.ceil(y1 * k), max(int(x0 * k), 0):math.ceil(x1 * k)] = False
+    if not ok.any():
+        ok[:] = True
+    side, up, x, y = wrap in ("x", "both"), wrap in ("y", "both"), 0, 0
+    seen = a
+    if not ok.all():                                                # the wall goes on behind them: no joints there, so they are laid at the usual lengths
+        near = B.soften(np.dstack([a * ok[..., None], ok]), 0.02 * W, side, up)
+        seen = np.where(ok[..., None], a, np.clip((near[..., :3] + 1e-4 * a[ok].mean(0)) / (near[..., 3:] + 1e-4), 0, 1))
+    if joints:
+        out.pieces = straight(joints)
+        if out.pieces:
+            boxes = np.array([[*p.pts.min(0), *p.pts.max(0)] for p in out.pieces]) * np.array([W, H, W, H]) / S
+            course = float(np.median(boxes[:, 3] - boxes[:, 1])) + 0.012 * W
+            wall = B.Wall(boxes, np.ones(len(boxes)), course, 0.0, 0.012 * W, np.zeros((H, W)))
+            on = B.places(wall, H, W, side, up)[0] > 0
+            wall.mortar = B.Look(B.lab(seen)).like(~on, on)
+    else:
+        part = seen
+        if area is not None:
+            x, y, x1, y1 = (int(np.clip(v * k, 0, m)) for v, m in zip(area, (W, H, W, H)))
+            side, up = side and x <= 0 and x1 >= W, up and y <= 0 and y1 >= H
+            part = seen[y:y1, x:x1]
+        wall = B.find(part, side, up) if min(part.shape[:2]) >= 48 else None
+        if wall:
+            wall.boxes += (x, y, x, y)
+            whole = np.full((H, W), -4.0)
+            whole[y:y + part.shape[0], x:x + part.shape[1]] = wall.mortar
+            wall.mortar = whole
+            scale = np.array([S / W, S / H])
+            for (x0, y0, x1, y1), sure in zip(wall.boxes, wall.sure):
+                out.pieces.append(Piece(np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) * scale, bool(sure < B.SURE)))
+    if out.pieces:
+        if area is not None:
+            inside = np.zeros((H, W), bool)
+            inside[int(max(area[1], 0) * k):math.ceil(area[3] * k), int(max(area[0], 0) * k):math.ceil(area[2] * k)] = True
+            ok = ok & inside if (ok & inside).any() else ok
+        out.wall, out.course = B.colours(a, wall, wrap in ("x", "both"), wrap in ("y", "both"), ok, min(cells or 96, 96), min(cells or 24, 24)), wall.course / H
+        if out.wall.light > 0.25:
+            out.notes.append(f"one side of the bricks is {100 * (math.exp(out.wall.light) - 1):.0f} % brighter than the other, on nearly all of them: that is light, not colour, and was taken out of the colours")
 
 
 def _lab(v):
@@ -1182,6 +1264,13 @@ def recipe_text(m: Measured, command: str = "") -> str:
         out += [f"m_piece_size = {np.median([min(np.minimum(np.ptp(p.pts, axis=0), S)) for p in m.pieces]) / S:.4f}               # how high (or wide, the smaller of the two) a usual piece is, a fraction of the picture", ""]
         out += [f"# {len(m.pieces)} pieces: m_pieces.mask, .id (each its own), .edge, .uv, .color (c= of each piece); height 1 on a piece, 0 between them",
                 f'm_pieces = layout(units={m.units}, wrap="{m.wrap}", edge=0, parts="""', *(f"poly {xy(p.pts)} h=1 c={c}" for p, c in zip(m.pieces, m.piece_color)), '""")', ""]
+        if m.wall:
+            c, rgb = m.wall, lambda v: "rgb(" + ", ".join(f"{x:.3f}" for x in v) + ")"
+            out += [f"m_course = {m.course:.5f}                 # height of a course, brick and joint, a fraction of the picture: size= of bricks()", "",
+                    "# how the colour wanders, as factors: clay * mix(m_patch[0], m_patch[1], b.mottle), the same with m_tint and clouds of your own, m_grain and b.speck; m_sand is for the mortar",
+                    *(f"m_{n} = [{rgb(lo)}, {rgb(hi)}]" for n, (lo, hi) in (("patch", c.patch), ("tint", c.tint), ("grain", c.grain), ("sand", c.sand))), "",
+                    f"m_burnt = {rgb(c.burnt)}   # colour of the dark spots on the bricks", f"m_burnt_share = {c.burnt_share:.4f}             # how much of the bricks they cover",
+                    f"m_smeared = {c.smeared:.3f}                  # how much of the bricks looks like mortar", ""]
         if all(len(p.pts) == 4 for p in m.pieces):                             # rows of boxes: also as numbers
             rgb = lambda c: ", ".join(str(int(c[i:i + 2], 16)) for i in (1, 3, 5))
             row = lambda b: ", ".join(f(v) for v in b)

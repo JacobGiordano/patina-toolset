@@ -148,6 +148,11 @@ CODES: dict[str, tuple[str, str]] = {
         "message names it, and the recipe renders. Look whether the picture is what you meant: a size far out of range is often a mix-up of "
         "units (sizes are shares of the tile width; `patina units` turns millimetres into them).",
     ),
+    "W208": (
+        "tool has a successor",
+        "The recipe uses a tool that a better one has replaced. It still renders as before in this version and is taken out in the next one. The hint says what to "
+        "use instead.",
+    ),
     "W210": (
         "layer covers almost nothing",
         "A layer's final coverage (its mask times opacity, and for height_max, height_min and "

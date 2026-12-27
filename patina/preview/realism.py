@@ -40,7 +40,7 @@ FIX = {
     "patches_low": "it looks brand new: the broad patches of dirt, damp, sun and age are missing. Add two or three "
                    "weathering layers of low frequency (fbm freq 2-5) that run across units and joints",
     "patches_high": "the broad stains are stronger than in the reference: lower their opacity",
-    "lines_high": "the joints and edges are ruled straight: use masonry(wear=...) instead of tiles, uneven "
+    "lines_high": "the joints and edges are ruled straight: use bricks() or masonry(wear=...) instead of tiles, uneven "
                   "openings, and edges that are chipped or partly gone",
     "faces_low": "empty faces inside clean outlines: give the faces their own relief and stains (pits, chips, "
                  "scale, scan(...) detail) and let part of the joints fade out",

@@ -122,6 +122,10 @@ The set misses a map (`albedo.png`, `roughness.png`, `normal.png`, `displacement
 
 A number is outside the parameter's range, or not whole where only whole numbers work. The nearest value that works is used, the message names it, and the recipe renders. Look whether the picture is what you meant: a size far out of range is often a mix-up of units (sizes are shares of the tile width; `patina units` turns millimetres into them).
 
+## W208 tool has a successor
+
+The recipe uses a tool that a better one has replaced. It still renders as before in this version and is taken out in the next one. The hint says what to use instead.
+
 ## W210 layer covers almost nothing
 
 A layer's final coverage (its mask times opacity, and for height_max, height_min and height_blend also the height comparison) is under 0.5 % of the tile, so it barely shows. The hint names the likely cause, measured with one extra evaluation: a factor of the mask that is 0 (with the input of a threshold/smoothstep/levels that never reaches its edge), a `scratches` or `scatter` stroke under one texel at the render size, or for height_max/height_min/height_blend the height below against `level + scale * p`, with a level that would show the layer (written with `scale=0` when the surface sets no height, since `p` is then 1), or, when the layer's height already wins the comparison on most of the mask, that the mask and not the height is the cause. A layer meant to be small is marked `layer(..., small=True)`; it then gets W210 only when it covers nothing at all. The same code reports a layer whose mask is `1 - x` (or `invert(x)`) with holes `x` under 0.5 % of the tile (paint with `1 - chips`, the chips nearly empty): the layer is nearly whole and what should show through its holes barely does; the hint then explains the holes `x` the same way. `small=True` silences that one too.

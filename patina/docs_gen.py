@@ -54,6 +54,7 @@ THUMB_PARAMS["scratches3d"] = "density=100, length=(0.1, 0.4), width=0.006, bund
 _BOARDS = "planks(count=(1, 4), joints=False)"
 _STONES = 'stone_faces(id=masonry(style="rubble", count=(3, 4)).id, size=0.13, joint=0.03)'
 THUMB_RECIPES = {"stone_faces": f"x = {_STONES}",
+                 "bricks": "x = bricks(count=(3, 8), joint=0.018, variety=0.8, chips=0.4)",
                  "brick_faces": 'x = brick_faces(id=tiles(count=(2, 5), row_offset=0.5, gap=0).id, size=0.17, joint=0.025)',
                  "fill_joints": f"x = fill_joints({_STONES}.height, id={_STONES}.id, size=0.13)",
                  "cast_concrete": "x = cast_concrete(size=0.04, tie_size=0.1, repeat=(2, 2)).height",

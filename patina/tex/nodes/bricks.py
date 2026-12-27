@@ -57,7 +57,17 @@ def bricks_passes(plan):
     tileable=True, res_stable=True,
     passes=bricks_passes, kernels=BLUR_KERNELS + JFA_KERNELS + (MARK, BOX, FACE, MASK, BED),
     reference="patina.tex.reference.bricks:bricks",
-    tests=TestSpec(),
-    doc="A brick wall.",
+    ranges={n: (0.0, 1.0) for n in OUTPUTS if OUTPUTS[n] is Gray and n != "height"},
+    tests=TestSpec(
+        reference_tol=2e-3, reference_id_share=2e-3,
+        # sand, blots and film are finer than a texel at 512 with 24 courses; tests/test_brick_walls.py holds large bricks to much less
+        res_tol_outputs={"brick": 0.09, "core": 0.01, "tone": 0.055, "spots": 0.063, "holes": 0.115, "chip": 0.021, "film": 0.086, "mottle": 0.053, "speck": 0.057},
+        skip=("roll",), skip_reason="mortar, stains and sand are anchored to the tile, so rolling the id is not meant to roll them"),
+    doc="A brick wall, brick by brick: modern, rustic, hand-made, salvaged. Laid in a bond, or on the bricks patina measure --rows bricks found in a picture (id=, size= the height "
+        "of a course). Most bricks are ordinary and a few are not: rough, chipped, overburnt. Mortar clings to them, sandy where its skin has washed off, and fills what broke off. "
+        "height / 7 = 1 cm on a wall of ordinary bricks: relief = size, or 1 / courses. The colours are yours, the masks say where: clay * 2 * mix(dark, pale, b.mottle), the same with "
+        "b.speck; mix(clay, smoke, b.core), b.band (where other bricks lay across in the kiln), b.spots (melted iron, nearly black), b.chip (fresh clay), b.film (mortar left on "
+        "the brick: mix(clay, mortar, 0.5 * b.film)); then both times 0.5 + b.tone, and mix(mortar, clay, b.brick). piece is the number of the brick, also in the joint beside it: "
+        "tile_random(b.piece) gives each its own colour. patina start bricks PICTURE does all of this from a photo.",
 )
 def bricks(ctx, id, count, bond, size, joint, variety, chips, torn, creased, pits, spots, spalled, worn, recess, hollow, smear, aged, seed): ...

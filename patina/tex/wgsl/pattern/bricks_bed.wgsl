@@ -83,6 +83,6 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     textureStore(out_holes, p, gray4(mix(max(hole.y, clamp(loose, 0.0, 1.0)), m.a, stone)));
     textureStore(out_chip, p, gray4(a.a * stone));
     textureStore(out_film, p, gray4(film));
-    textureStore(out_mottle, p, gray4(mix(0.5 + 0.8 * mid, g.r, stone)));
+    textureStore(out_mottle, p, gray4(mix(clamp(0.5 + 0.8 * mid, 0.0, 1.0), g.r, stone)));
     textureStore(out_speck, p, gray4(mix(g1.y, g.g, stone)));
 }

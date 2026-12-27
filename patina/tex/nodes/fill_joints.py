@@ -54,9 +54,9 @@ def fill_passes(plan):
         # tone 0.0417, stone 0.0237, holes 0.0031; the means stay the same to 0.002
         res_tol_outputs={"tone": 0.046, "stone": 0.027, "holes": 0.004},
         skip=("roll",), skip_reason="sand, cracks and smears are anchored to the tile, so rolling the stones is not meant to roll them"),
-    doc="Mortar between stones or bricks that already have a height: stone_faces, brick_faces, or any units that stand out of a gap (id 0 = the gap). It is a rough surface of "
+    doc="Mortar between stones or bricks that already have a height: stone_faces, or any units that stand out of a gap (id 0 = the gap). It is a rough surface of "
         "its own and whichever is higher shows, so the border is ragged as in a real wall: it climbs onto the edges here, shrank away with a dark gap there, low "
-        "corners drown in it. height: both together, for the material, in the unit of the height given; size: the size of stone_faces or brick_faces (otherwise the relief of the material). stone: 1 where "
+        "corners drown in it. height: both together, for the material, in the unit of the height given; size: the size of stone_faces (otherwise the relief of the material). stone: 1 where "
         "the stone shows: mix(lime, rock, j.stone). tone: the shade of the mortar: lime_colour * (0.5 + j.tone). film: lime left on the faces near the joints: "
         "mix(rock, lime, 0.6 * j.film). holes: cracks and pits of the mortar (dirt). fill: the surface of the mortar alone. masonry has mortar of its own; this one is for stones.",
 )

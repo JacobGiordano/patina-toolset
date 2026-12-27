@@ -1,6 +1,6 @@
 # Included materials
 
-The folder [presets](../presets) holds 20 finished recipes. Copy one, change it, and keep the original:
+The folder [presets](../presets) holds 22 finished recipes. Copy one, change it, and keep the original:
 
 ```
 cp presets/old_brick_wall.pat my_wall.pat
@@ -18,8 +18,22 @@ The "turn first" lines below name the numbers that change the look most. In some
 
 ![old brick wall](../docs/cookbook/old_brick_wall.png)
 
-An old wall, 2 m across, with bricks from several firings in sagging lime mortar, soot and lime bloom.
-Turn first: `count=(8, 20)` (bricks across and up, on both the `ashlar` and `masonry` lines), `wear=0.45` and `mortar=0.69` in `masonry`.
+An old wall, 2 m across, of salvaged bricks from many houses in thick smeared mortar, with soot and lime bloom.
+Turn first: `variety` (how much one brick differs from the next), `smear` (mortar on the bricks), `spalled` (bricks that lost their skin) and `rows` (courses).
+
+### red_brick_wall
+
+![red brick wall](../docs/cookbook/red_brick_wall.png)
+
+A clean wall of factory bricks, 2 m across, with a few pale and overburnt ones.
+Turn first: `rows`, the clay colours in `ramp`, `chips`, and `bond` in `bricks` (running, flemish, english, stack and others).
+
+### rustic_brick_wall
+
+![rustic brick wall](../docs/cookbook/rustic_brick_wall.png)
+
+Drag-faced buff bricks with torn skin, smoky middles and spots of melted iron; the joints lie back.
+Turn first: `torn`, `spots`, `recess` (how far the mortar lies back) and the clay colours in `ramp`.
 
 ### rough_stone_wall
 

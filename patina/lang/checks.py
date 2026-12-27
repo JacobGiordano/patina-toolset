@@ -373,6 +373,16 @@ def worley_stretch_warnings(doc: dict, file: str, text: str | None = None) -> li
     return out
 
 
+def retired_warnings(doc: dict, registry: Any, file: str) -> list[Diagnostic]:
+    """W208, once per tool: it has a successor and goes with the next version"""
+    out: dict[str, Diagnostic] = {}
+    for n in doc.get("nodes", []):
+        d = registry.lookup(n["type"]) if n["type"] not in out else None
+        if d is not None and getattr(d, "replaced_by", ""):
+            out[n["type"]] = Diagnostic("W208", f"{n['type']}() still works in this version and is gone in the next", d.replaced_by, file, _span(n), node=n["id"])
+    return list(out.values())
+
+
 def parity_warnings(doc: dict, file: str, text: str | None = None) -> list[Diagnostic]:
     """W278: `tiles(...).parity` read with an odd count along an axis that
     repeats: (column + row) mod 2 then gives the last and the first column (or row) the same value, so
