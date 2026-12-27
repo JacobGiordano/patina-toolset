@@ -77,6 +77,24 @@ def test_material_prim_keeps_safe_names():
     assert U.material_prim("ammo_crate") == "mat_patina_ammo_crate"
 
 
+def test_check_finds_names_that_remix_reads_as_numbers(tmp_path, capsys):
+    """a room put together by hand: mat_dyno_floor and mat_dyno_siding were one material in the game"""
+    from patina.cli import main
+
+    good = 'over "mat_6A9474D3CF7EFDE1"\n{\n}\ndef Material "mat_room_dyno_floor"\n{\n}\ndef Material "mat_painted"\n{\n}\ndef Material "mat_0_x"\n{\n}\n'
+    (tmp_path / "room.usda").write_text("#usda 1.0\n" + good)
+    assert main(["check", str(tmp_path)]) == 0 and "1 USD file" in capsys.readouterr().out
+    bad = 'def Scope "Looks"\n{\n    def Material "mat_dyno_floor"\n    {\n    }\n    def Material "mat_dyno_siding" (\n    )\n    {\n    }\n}\n'
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "walls.usda").write_text("#usda 1.0\n" + good + bad)
+    found = U.names_read_as_ids((tmp_path / "sub" / "walls.usda").read_text())
+    assert [(n, d) for _, n, d in found] == [("mat_dyno_floor", "D"), ("mat_dyno_siding", "D")]
+    assert all(RT.named_hash(n, "mat_") == int(d, 16) for _, n, d in found)
+    assert main(["check", str(tmp_path)]) != 0
+    said = capsys.readouterr().out
+    assert said.count("E620") == 2 and "mat_patina_dyno_floor" in said and "walls.usda:" in said
+
+
 def test_mesh_hash_parsing():
     assert M.mesh_hash("mesh_683e86e4f49fbcce") == "683E86E4F49FBCCE"
     assert M.mesh_hash("683E86E4F49FBCCE") == "683E86E4F49FBCCE"

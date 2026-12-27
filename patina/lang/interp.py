@@ -2167,7 +2167,7 @@ def compile_recipe(text: str, file: str = "<recipe>", *, registry: Any = None, r
     if has_errors(diags):
         return CompileResult(None, diags, None, file)
     diags += _same_noise_warnings(it, low.nodes, file)
-    from patina.lang.checks import (mask_range_warnings, parity_warnings, unused_name_warnings,
+    from patina.lang.checks import (mask_range_warnings, parity_warnings, retired_warnings, unused_name_warnings,
                                      worley_stretch_warnings)
 
     diags += unused_name_warnings(parsed.tree, it.src, file, it.material is not None)
@@ -2193,6 +2193,7 @@ def compile_recipe(text: str, file: str = "<recipe>", *, registry: Any = None, r
     diags += mask_range_warnings(doc, registry, file, text=text)
     diags += worley_stretch_warnings(doc, file, text)
     diags += parity_warnings(doc, file, text)
+    diags += retired_warnings(doc, registry, file)
     return CompileResult(doc, diags, h, file)
 
 

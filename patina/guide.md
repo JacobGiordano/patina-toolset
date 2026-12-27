@@ -25,7 +25,7 @@ patina compare FOLDER/recipe.pat ORIGINAL.png        # after every change; --at 
 |---|---|---|
 | always | colour, brightness, fine contrast by place | `m_color m_tone m_mean m_busy m_palette`, `m_units` (its width in pixels) |
 | `--share rust=#6b3a20,#8a4a28` | how much of each area has a colour | `m_rust`, a mask |
-| `--rows dark`, `--pieces light` | bricks, boards, shingles; stones, slabs (the colour of the joints) | `m_pieces m_piece_color m_joint_color m_piece_size`, `m_boxes` = one `(x0, y0, x1, y1, r, g, b)` for each |
+| `--rows dark`, `--pieces light` | boards, shingles, bricks (`--rows bricks` finds a wall by itself); stones, slabs (the colour of the joints) | `m_pieces m_piece_color m_joint_color m_piece_size`, `m_boxes` = one `(x0, y0, x1, y1, r, g, b)` for each |
 | `--spots light`, `--lines dark`, `--level`, `--marks` | bolts, holes; cracks, seams; level joints; painted lines | `m_spot_at m_spot_size`, `m_lines`, `m_level_at`, `m_mark m_mark_color` |
 
 Without an original: `patina start`, or a recipe of your own.
@@ -100,7 +100,7 @@ Use it for the shape of the things in the picture; let tools add what is close u
 |---|---|
 | parts at exact places | `layout(units, parts)`: height mask id edge; lines `box x0 y0 x1 y1 h=`, `disc x y r=`, `bar`, `poly`, `row .. step=` |
 | values by place | `by_place(values)`, `m_tone`: a small table, blended or in cells |
-| rows of units | `masonry(count, style, wear)`: height id gap tone; `stone_faces(id)`, `brick_faces(id)`, `fill_joints(height, id)`; `planks(count, direction)`: height id edge gap uv; `tiles` |
+| rows of units | `masonry(count, style, wear)`: height id gap tone; `bricks(count, torn, creased, smear)`: walls with their mortar; `stone_faces(id)`, `fill_joints(height, id)`; `planks(count, direction)`: height id edge gap uv; `tiles` |
 | concrete, asphalt, gravel | `cast_concrete()`; `aggregate(size, proud)`; `rocks(size)`: height id |
 | loose things, plants | `debris(size, amount)`: height id cover; `plants(habit, count, size, lean)`: height leaf id tip dry; `scatter(count, size, stamp)` |
 | broken rock, layers, coats | `broken_plates(size, stretch)`: height id scar; `peel_off(height, id, amount)`: gone edge height |

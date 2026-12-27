@@ -449,6 +449,8 @@ def cmd_check(a) -> int:
         from patina.mesh.cli_mesh import cmd_check_asset
 
         return cmd_check_asset(a)
+    if a.file.endswith((".usda", ".usd", ".usdc")) or Path(a.file).is_dir():
+        return _check_usd(a)
     ok, diags, h, n_nodes = check_recipe(a.file)
     if not ok:
         if a.json:
@@ -464,6 +466,38 @@ def cmd_check(a) -> int:
             print(format_text(diags))
         print(f"ok: {a.file} ({n_nodes} nodes, ir {h[:12]})")
     return EXIT_OK
+
+
+def _check_usd(a) -> int:
+    """a USD file or a folder of them, also one Patina did not write: material names that Remix takes for each other"""
+    from patina.export.usd import material_prim, names_read_as_ids
+
+    p = Path(a.file)
+    if not p.exists():
+        raise RecipeErrors([Diagnostic("E100", f"no such file: {p}", None)])
+    files = sorted(q for q in p.rglob("*.usd*") if q.suffix in (".usda", ".usd", ".usdc")) if p.is_dir() else [p]
+    diags, binary = [], []
+    for f in files:
+        raw = f.read_bytes()
+        if raw.startswith(b"PXR-USDC"):
+            binary.append(f)
+            continue
+        for line, name, number in names_read_as_ids(raw.decode("utf-8", "replace")):
+            diags.append(Diagnostic("E620", f"{name}: Remix reads the letters after mat_ as the number {number} and shows the same material for every name that begins that way",
+                                    f"call it {material_prim(name[4:])} and change it wherever it is used (material:binding, references)", str(f), (line, 1, line, 1)))
+    for f in binary:
+        print(f"not checked, it is a binary file: {f} (save it as .usda to have it checked)", file=sys.stderr)
+    read = len(files) - len(binary)
+    if a.json:
+        print(dumps_json(diags))
+    elif diags:
+        print(format_text(diags))
+        print(f"{p}: {summary(diags)}")
+    elif read:
+        print(f"ok: {p} ({read} USD file{'s' if read != 1 else ''}, no material name that Remix misreads)")
+    if not diags and not read:
+        raise RecipeErrors([Diagnostic("E100", f"{p}: no USD text to check", "give a .usda file or a folder with some")])
+    return EXIT_RECIPE if diags else EXIT_OK
 
 
 def cmd_compile(a) -> int:
@@ -1321,9 +1355,9 @@ def _measure(a):
         if not re.fullmatch(r"[a-z][a-z0-9_]*", name) or not re.fullmatch(r"#[0-9a-fA-F]{6}(,#[0-9a-fA-F]{6})*", hexes):
             raise RecipeErrors([Diagnostic("E205", f"--share {one}: write NAME=#rrggbb", "e.g. --share paint=#e0a020 or --share rust=#6b3a20,#8a4a28")])
         shares[name] = hexes
-    for v in (a.pieces, a.rows):
+    for v in (a.pieces, re.sub(r"^bricks(,|$)", "", a.rows or "")):
         if v and v not in ("light", "dark") and not re.fullmatch(r"#[0-9a-fA-F]{6}(,#[0-9a-fA-F]{6})*", v):
-            raise RecipeErrors([Diagnostic("E205", f"joints '{v}': write light, dark or the colour of the joints", "e.g. --pieces light, --rows \"#b0a890\"")])
+            raise RecipeErrors([Diagnostic("E205", f"joints '{v}': write light, dark or the colour of the joints", "e.g. --pieces light, --rows \"#b0a890\"; for walls --rows bricks finds them by itself")])
     seeds = [tuple(pair(p, "--seeds")) for p in (a.seeds or "").split()]
     if any(len(p) != 2 for p in seeds):
         raise RecipeErrors([Diagnostic("E205", "--seeds takes x,y pairs with blanks between them", 'e.g. --seeds "12,20 60,18 100,25"')])
@@ -1391,8 +1425,8 @@ def cmd_start(a) -> int:
     args, plain = parse(s.measure.split()), vars(parse([]))
     for k, v in vars(a).items():                                                  # what the user gives counts more than the start's own settings
         if k in plain and k not in ("file", "o", "fn", "json", "cmd", "command") and v != plain[k]:
-            setattr(args, k, v)
-    if args.rows and not args.upright and "m_turns" in s.recipe(""):
+            setattr(args, k, f"bricks,{v}" if k == "rows" and args.rows == "bricks" and not v.startswith("bricks") else v)
+    if args.rows and not args.rows.startswith("bricks") and not args.upright and "m_turns" in s.recipe(""):
         from patina.preview.measure import upright_boards
 
         args.upright = upright_boards(src, args.rows, args.joint, args.wrap)
@@ -1414,7 +1448,7 @@ def cmd_start(a) -> int:
             print(own_things(without, im.width))
     print(f"To measure again with other options: patina measure {src} -o {out / 'original.measured.pat'} {_measure_words(args)}\n")
     done = cmd_compare(build_parser().parse_args(["compare", str(recipe), str(src), "--size", str(a.size)]))
-    if found.pieces and args.rows and (doubt := doubtful(found.pieces)):          # last, so that it is not lost: the numbers above can fit all the same
+    if found.pieces and args.rows and (doubt := doubtful(found.pieces, args.rows)):          # last, so that it is not lost: the numbers above can fit all the same
         print(f"BEFORE THAT: {doubt}")
     return done
 
@@ -1981,7 +2015,8 @@ def measure_options(c) -> None:
                                                                           "wood, rust, paint, moss (repeatable)")
     c.add_argument("--pieces", metavar="JOINTS", help="outlines of stones, plates, panels: the joints between them are light, dark, or have the colour #rrggbb "
                                                       "-> m_pieces, m_piece_color, m_joint_color")
-    c.add_argument("--rows", metavar="JOINTS", help="the same for bricks, planks, shingles in straight courses; joints that cannot be seen are put in at the usual length")
+    c.add_argument("--rows", metavar="JOINTS", help="the same for bricks, planks, shingles in straight courses; joints that cannot be seen are put in at the usual length. "
+                                                    "bricks = a wall: finds the joints by itself, light or dark, and measures the colours for bricks(); bricks,light or bricks,#rrggbb if it goes wrong")
     c.add_argument("--uncut", action="store_true", help="--rows: long boards that run through, no joints across")
     c.add_argument("--upright", action="store_true", help="--rows: the boards stand (joints from top to bottom): measured lying down, m_turns = 1 for rotate90; "
                                                           "patina start sees it by itself")
@@ -2009,7 +2044,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("topic", nargs="?", help="; ".join(f"{k}: {v}" for k, v in GUIDE_TOPICS.items()))
     c.set_defaults(fn=cmd_guide)
 
-    c = sub.add_parser("check", help="validate a recipe and print diagnostics")
+    c = sub.add_parser("check", help="validate a recipe and print diagnostics; a .usda file or a folder of them: material names that RTX Remix would mix up")
     c.add_argument("file")
     c.add_argument("--json", action="store_true", help="structured output (internals 8.2)")
     c.set_defaults(fn=cmd_check)

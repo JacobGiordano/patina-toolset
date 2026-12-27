@@ -148,6 +148,11 @@ CODES: dict[str, tuple[str, str]] = {
         "message names it, and the recipe renders. Look whether the picture is what you meant: a size far out of range is often a mix-up of "
         "units (sizes are shares of the tile width; `patina units` turns millimetres into them).",
     ),
+    "W208": (
+        "tool has a successor",
+        "The recipe uses a tool that a better one has replaced. It still renders as before in this version and is taken out in the next one. The hint says what to "
+        "use instead.",
+    ),
     "W210": (
         "layer covers almost nothing",
         "A layer's final coverage (its mask times opacity, and for height_max, height_min and "
@@ -784,6 +789,13 @@ CODES: dict[str, tuple[str, str]] = {
         "digits), the normal convention (`dx`, `gl`, `octa`), or an asset's `replaces` (`mesh_` and 16 hex "
         "digits), `format` (`usda`, `glb`, `usda+glb`), `textures` (`dds`) or `subsets` (`none`, `parts`, "
         "`materials`).",
+    ),
+    "E620": (
+        "material name read as a number",
+        "RTX Remix reads the hex digits (0 to 9, A to F) that follow `mat_` in a material's name as its ID. `mat_dyno_floor` and `mat_dyno_siding` are both number D, "
+        "so one of them shows on everything. Blender and other viewers do not do this. Begin the name with another letter: `mat_room_dyno_floor`. Patina's own exports "
+        "do it by themselves (`mat_patina_dyno_floor`); `patina check FOLDER` finds such names in USD files written by hand or by another program. "
+        "`mat_` with exactly 16 digits is right: it replaces that material of the game.",
     ),
     "W610": (
         "displacement above 0.2",

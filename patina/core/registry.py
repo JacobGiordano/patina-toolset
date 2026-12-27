@@ -1407,6 +1407,7 @@ class NodeDecl:
     variant: str = ""             # e.g. "Color" or "Gray,Color" on specialisations
     hidden: bool = False          # internal node (the layer stack's field nodes): not listed, not
                                   # callable from recipes; IR documents and the harness reach it
+    replaced_by: str = ""         # what to use instead: the node goes with the next version (W208 says so in every recipe that uses it)
     # Atlas mode (internals 4.4): ``atlas(plan)`` records the node's dispatches when
     # ctx.wrap is False (island-aware kernels in ``atlas_kernels``). A neighbourhood node without
     # one is refused in atlas materials (E303, ``atlas_note`` says why); point nodes run unchanged.
@@ -1745,7 +1746,7 @@ class Registry:
              neighbourhood: bool = False, wgsl: str | None = None, entry: str = "main",
              reference: str | None = None, doc: str = "", ranges=None, passes=None,
              table=None, table_type: str | None = None, tests: TestSpec | None = None,
-             kernels=(), output_sizes=None, hidden: bool = False):
+             kernels=(), output_sizes=None, hidden: bool = False, replaced_by: str = ""):
         """Decorator declaring a node; see the module docstring and internals 2.1."""
 
         def deco(fn):
@@ -1757,7 +1758,7 @@ class Registry:
                 reference=reference, doc=doc or (fn.__doc__ or "").strip(), ranges=ranges,
                 passes=passes, table=table, table_type=table_type, tests=tests, hook=fn,
                 module=getattr(fn, "__module__", ""), kernels=kernels, output_sizes=output_sizes,
-                hidden=hidden)
+                hidden=hidden, replaced_by=replaced_by)
             self.add(decl)
             fn.decl = decl
             return fn
@@ -1769,7 +1770,7 @@ def make_decl(name, *, category, version=1, inputs=None, optional_inputs=None, o
               default_output=None, params=None, tileable=True, res_stable=True,
               neighbourhood=False, wgsl=None, entry="main", reference=None, doc="",
               ranges=None, passes=None, table=None, table_type=None, tests=None, hook=None,
-              module="", kernels=(), output_sizes=None, hidden=False) -> NodeDecl:
+              module="", kernels=(), output_sizes=None, hidden=False, replaced_by="") -> NodeDecl:
     if not _NAME_RE.match(name):
         raise RegistryError(f"node name {name!r} must be lower snake case")
     if category not in CATEGORIES:
@@ -1821,7 +1822,7 @@ def make_decl(name, *, category, version=1, inputs=None, optional_inputs=None, o
         wgsl=wgsl, entry=entry, reference=reference, doc=doc, ranges=ranges, passes=passes,
         table=table, table_type=table_type, hook=hook, tests=tests or TestSpec(), module=module,
         extra_kernels=tuple(kernels), output_sizes=dict(output_sizes) if output_sizes else None,
-        hidden=bool(hidden))
+        hidden=bool(hidden), replaced_by=replaced_by)
     if passes is None:
         decl.kernel()  # validates the uniform layout now
     return decl

@@ -1,6 +1,6 @@
 # Showcase
 
-The 20 materials that come with Patina. Each one is drawn from a short text recipe that you can open, copy and change. There is no photo in any of them.
+The 22 materials that come with Patina. Each one is drawn from a short text recipe that you can open, copy and change. There is no photo in any of them.
 
 Every picture shows the surface up close, a ball with its real relief in studio light (rendered in Blender), and the maps.
 
@@ -8,7 +8,7 @@ Every picture shows the surface up close, a ball with its real relief in studio 
 
 ### Old brick wall
 
-Bricks from several firings in sagging lime mortar. [See the recipe](../presets/old_brick_wall.pat)
+Salvaged bricks from many houses in thick smeared mortar. [See the recipe](../presets/old_brick_wall.pat)
 
 ![Old brick wall: the surface, a ball and the maps](images/showcase/old-brick-wall.webp)
 

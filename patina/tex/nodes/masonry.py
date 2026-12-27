@@ -116,7 +116,7 @@ def masonry_passes(plan):
                     "tests/test_wear_kit.py compares the border with every other line at 512 px",
         fuzz_overrides={"count": lambda rng: tuple(int(v) for v in rng.integers(2, 12, 2)),
                         "gap": lambda rng: float(rng.uniform(0.002, 0.02))}),
-    doc="An old wall, unit by unit: use it for any brick, block or stone wall that is not brand new. Every unit is laid "
+    doc="An old wall, unit by unit: use it for any block or stone wall that is not brand new; brick walls are bricks. Every unit is laid "
         "a little off, stiff and with straight edges that are broken in single places, with its own chips, dips, pits and dark blisters; the mortar is a second, sandy surface "
         "that sags between the units, is smeared over a few of them and has come away from others in narrow, really deep gaps, so no two joints are alike. height: both together "
         "(relief of about 0.4 / courses fits; units, mortar: each surface alone). gap: mask of the mortar. film: dirt and lime "

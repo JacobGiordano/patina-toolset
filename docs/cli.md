@@ -60,7 +60,7 @@ patina export FILE.py -o DIR [--format usda|glb|usda+glb] [--replaces mesh_<HEX1
   them off a photo.
 - Ground: `rocks` (scree, gravel, slabs, river pebbles, every stone its own broken solid) and `plants` (grass, creepers and
   rosettes grown leaf by leaf).
-- Old walls: `masonry` (worn brick, block, ashlar, field stones, in mortar that sags between them), `recess` (windows, arches,
+- Brick walls: `bricks`. Old walls: `masonry` (block, ashlar, field stones, in mortar that sags between them), `recess` (windows, arches,
   pillars with real depth, frames of cut stones) and `weather` (soot, rain runs and rubbed edges read from any height); `fine_detail` gives any
   surface close-up detail that holds up at one pixel; recipes in [cookbook.md](cookbook.md).
 - `patina study SCAN` reads a scan's maps the way a texture artist does: its parts, the cross-section over their border, what high and low

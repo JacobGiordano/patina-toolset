@@ -109,6 +109,12 @@ Toolkit texture type of each file (`DIFFUSE`, `NORMAL_OTH` / `NORMAL_OGL` / `NOR
 emission) and, with `--key`, the material it replaces. For users who prefer the Toolkit's own
 ingest, which makes the DDS files itself.
 
+### Material names in USD files you write yourself
+
+Remix reads the hex digits (0 to 9, A to F) right after `mat_` as the ID of the material. `mat_dyno_floor` and `mat_dyno_siding` are both number D to it, so one of
+them shows on everything, while Blender shows them right. Patina's exports avoid such names (`mat_patina_dyno_floor`). When you put a scene together by hand or with a
+script of your own, begin the name with a letter after F, for example `mat_room_dyno_floor`, and check the result: `patina check FOLDER` reads every `.usda` file in it.
+
 ### `sbs` and `package`
 
 `sbs`: `<name>.sbs`, a file for Substance 3D Designer that uses the PNG maps written beside it, and a finished `.sbsar` when Adobe's `sbscooker` is

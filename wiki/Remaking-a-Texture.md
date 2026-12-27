@@ -56,21 +56,21 @@ Open `wall/original.measured.png` before anything else. Each box is one brick th
 When the boxes are wrong, run `start` again into the same folder with `--force` (it replaces `recipe.pat`, so your edits are lost):
 
 ```
-patina start bricks old_brick.png -o wall --force --rows dark          # the joints are darker than the bricks
-patina start bricks old_brick.png -o wall --force --rows "#6d6964"     # or give the joint's own colour, picked from your picture
+patina start bricks old_brick.png -o wall --force --rows bricks,dark          # the joints are darker than the bricks
+patina start bricks old_brick.png -o wall --force --rows "bricks,#6d6964"     # or give the joint's own colour, picked from your picture
 ```
 
-For this example none of this is needed: the light joints are found by the default. Use these when your boxes are off.
+For this example none of this is needed: Patina finds out by itself whether the joints are light or dark. Use these when your boxes are off.
 
-Be aware that a picture whose joints you can hardly see (mortar about as bright as the bricks, very small bricks) may not be read well at all. Then measure or draw the layout by hand, with the `layout` node or your own function. See [docs/authoring.md](../docs/authoring.md).
+Be aware that a picture whose joints you can hardly see (painted over, or bricks only a few pixels high) may not be read well at all. Then measure or draw the layout by hand, with the `layout` node or your own function. See [docs/authoring.md](../docs/authoring.md).
 
 ### Change and compare
 
-The recipe starts with named values. Here the wall is made older and dirtier by changing two lines in `wall/recipe.pat`:
+The recipe starts with named values. Here the wall is made older by changing two lines in `wall/recipe.pat`:
 
 ```python
-worn    = 0.4
-soot    = 0.4
+worn    = 0.4        # rounded edges: a century of weather
+aged    = 0.8        # mortar washed out and holed
 ```
 
 ```

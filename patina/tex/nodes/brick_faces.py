@@ -36,10 +36,12 @@ def brick_passes(plan):
 
 @node(
     "brick_faces", category="pattern", version=1,
+    replaced_by="take bricks(id=...): the same id, size = the height of a course, joint = the same; it lays its own mortar, so fill_joints() falls away. "
+                "A wall from a photo: patina start bricks PHOTO -o FOLDER",
     inputs={"id": Id},
     outputs=dict(OUT.outputs), default_output="height",
     params={
-        "size": Length(0.005, 0.5, default=0.1, doc="height of a brick (the shorter side of its face), fraction of the tile width. Chips, folds and grain follow from it; relief = size is true to scale"),
+        "size": Length(0.005, 0.5, default=0.1, doc="Gone in the next version: take bricks. height of a brick (the shorter side of its face), fraction of the tile width. Chips, folds and grain follow from it; relief = size is true to scale"),
         "proud": Float(0.0, 1.0, default=0.5, doc="how far the bricks stand out of the joints: 0 = flush, 0.5 = 1 cm on a common brick, 1 = far out"),
         "uneven": Float(0.0, 1.0, default=0.5, doc="how much one stands out more than another, leans and lies askew: 0 = laid by a machine, 0.5 = by hand"),
         "chips": Float(0.0, 1.0, default=0.5, doc="nicks along the edges and knocked-off corners: 0 = none, 0.5 = most bricks a little and a few badly, 1 = salvaged bricks"),

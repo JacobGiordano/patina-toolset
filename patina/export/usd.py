@@ -50,6 +50,17 @@ def material_prim(name: str) -> str:
     return f"mat_patina_{s}" if s[0] in "0123456789abcdefABCDEF" else f"mat_{s}"
 
 
+def names_read_as_ids(text: str) -> list[tuple[int, str, str]]:
+    """Materials of a USD text that Remix takes for another one: (line, name, the ID it reads). The hex digits right after ``mat_`` are the ID, so ``mat_dyno_floor`` and
+    ``mat_dyno_siding`` are both D and look the same in the game. Only 16 digits are meant that way: a material of the game that is replaced."""
+    out = []
+    for m in re.finditer(r'^[ \t]*(?:def|over|class)[ \t]+(?:Material[ \t]+)?"mat_((?:0[xX])?([0-9A-Fa-f]*)[^"]*)"', text, re.M):
+        digits = m[2].lstrip("0")
+        if digits and not re.fullmatch(r"[0-9A-Fa-f]{16}", m[1]):
+            out.append((text.count("\n", 0, m.start(1)) + 1, f"mat_{m[1]}", digits.upper()))
+    return out
+
+
 def fnv1a64_key(text: str) -> str:
     """The FO4-Remix asset-key hash (FNV-1a 64 of the normalised name), 16 upper-case hex digits."""
     h = 0xCBF29CE484222325

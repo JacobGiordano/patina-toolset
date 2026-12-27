@@ -86,6 +86,6 @@ def stone_passes(plan):
         "it with fill_joints(s.height, id=s.id, size=the same) for the mortar. height: 0 = plane of the joints, relief = size is true to scale. id: 0 outside of the "
         "broken outline; piece: the same without the 0 (tile_random, palette(id=): each stone its own colour). tone: colour * (0.5 + s.tone), light and dark of "
         "planes, beds and grain. holes: cracks, pits, open beds (dirt). edge: 1 on the outline. bedding: 0..1, how layered here, instead of the share. out: "
-        "0..1, how far each stone stands out, instead of the random (0.5 = middling). For one large rock face take broken_plates, for loose stones rocks. For fired bricks take brick_faces.",
+        "0..1, how far each stone stands out, instead of the random (0.5 = middling). For one large rock face take broken_plates, for loose stones rocks. For fired bricks take bricks.",
 )
 def stone_faces(ctx, id, bedding, out, size, proud, uneven, broken, rough, layered, pitted, ragged, worn, cracks, joint, seed): ...

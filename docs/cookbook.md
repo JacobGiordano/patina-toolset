@@ -1,6 +1,6 @@
 # Cookbook
 
-The 20 materials that come with Patina, with the key trick of each and the trap it avoids. The recipes are in [presets/](../presets/): copy one and
+The 22 materials that come with Patina, with the key trick of each and the trap it avoids. The recipes are in [presets/](../presets/): copy one and
 change it. Each picture shows raking light, a lit ball, the colour alone, and the material repeated.
 
 Below them, under [more tricks](#more-tricks), is what we learned from other materials.
@@ -9,6 +9,8 @@ Every recipe checks and renders without a warning (`tests/test_cookbook.py`). Af
 `PATINA_DEVICE=cpu python -m patina.cookbook_gen NAME`.
 
 - [An old brick wall (chipped, spotted, smeared)](#an-old-brick-wall-chipped-spotted-smeared)
+- [A clean red brick wall (two firings, thin joints)](#a-clean-red-brick-wall-two-firings-thin-joints)
+- [A rustic brick wall (torn skin, iron spots)](#a-rustic-brick-wall-torn-skin-iron-spots)
 - [A rough stone wall (broken stones that jut out of ragged mortar)](#a-rough-stone-wall-broken-stones-that-jut-out-of-ragged-mortar)
 - [Weathered fence boards (grain figure, knots, silvered, nails)](#weathered-fence-boards-grain-figure-knots-silvered-nails)
 - [Driftwood and wood chips (pieces that lie on each other)](#driftwood-and-wood-chips-pieces-that-lie-on-each-other)
@@ -35,9 +37,29 @@ Every recipe checks and renders without a warning (`tests/test_cookbook.py`). Af
 
 ![An old brick wall (chipped, spotted, smeared)](cookbook/old_brick_wall.png)
 
-**Trick.** Plan, build, then let things come off. `ashlar` plans the courses with short bricks among the long ones; `masonry(id=...)` lays and wears every brick by itself. A brick's colour needs a cause: `peel_off` takes the fired skin off in torn patches (`skin.gone` shows the redder body), and a second one is the old mortar that still sticks to the faces. Its `density` keeps it round the rim and leaves some bricks almost covered. A third, tiny one is the crumbs. Each has a crisp torn border, its own roughness and a hair of height. `palette` only gives every brick its own firing. The close-up grain belongs into the **height**: `mix(0.07 * b.height, 0.10 * s.height, m.gap)`, bricks and mortar each with their own `fine_detail`.
+**Trick.** `bricks` lays the wall and its mortar in one; `variety=1` makes salvaged bricks from many houses, `smear` leaves mortar on their faces. The recipe only gives colours to its masks: smoke in `core`, pale stripes in `band`, melted iron in `spots`, fresh clay in `chip`, old mortar in `film`. `tile_random(b.piece)` gives each brick a number, and the `ramp` over it is flat in the middle and steep at both ends: most bricks are alike and one in twenty is burnt or pale. Soot and lime bloom come last and run over bricks and joints alike.
 
-**Trap.** Soft clouds of colour on a brick, grey ones above all: nothing in the relief explains them, so they look airbrushed. Mortar with blotches of its own colours looks like lichen. Film as thick as plaster (a big factor on `stuck` in the height) turns the wall to bark. `bricks` with a little noise on top: every edge stays ruled and the wall reads as brand new however much dirt is multiplied over it. Do not `warp` the wall either; that makes rubber.
+**Trap.** The same amount of difference from every brick to the next: real walls have many ordinary bricks and a few odd ones. Odd ones that are too bright: the eye finds them again in every repeat of the texture. Soot that stops at the border of a brick.
+
+## A clean red brick wall (two firings, thin joints)
+
+[presets/red_brick_wall.pat](../presets/red_brick_wall.pat)
+
+![A clean red brick wall (two firings, thin joints)](cookbook/red_brick_wall.png)
+
+**Trick.** The same recipe with little of everything: `variety=0.5`, hardly any `smear`, a narrow joint, struck a little hollow. Two factors that average 1, `mix(dark, pale, b.mottle)` and the same with `b.speck`, keep the clay from being one flat colour: patches of a few centimetres and single grains.
+
+**Trap.** A new wall without any difference between its bricks: it reads as a plastic sheet. Even the cleanest scan has a few pale and overburnt ones.
+
+## A rustic brick wall (torn skin, iron spots)
+
+[presets/rustic_brick_wall.pat](../presets/rustic_brick_wall.pat)
+
+![A rustic brick wall (torn skin, iron spots)](cookbook/rustic_brick_wall.png)
+
+**Trick.** `torn=0.85` is the drag-faced brick: a wire pulled over the wet clay lifts its skin in scabs. `spots` are iron that melted in the kiln, most of them in the smoky middle, so the same places are darker in `core` and in `spots`. The joints lie back (`recess=0.55`) and keep their shadow.
+
+**Trap.** Spots of one size, spread evenly: they come in groups, with ragged rims, many small and few large.
 
 ## A rough stone wall (broken stones that jut out of ragged mortar)
 
@@ -262,12 +284,6 @@ Every recipe checks and renders without a warning (`tests/test_cookbook.py`). Af
 **Trick.** The same `broken_plates`, broken at any angle (`stray=1`), thinner at the back but not to nothing (`tilt=0.5`), crisp (`worn=0.05`). Every sheet has its own shade and gloss (`tile_random(f.id)`), and the rusty films stop at the edges of some sheets because that shade is mixed into their mask.
 
 **Trap.** Too much relief: slate is a stack of sheets a millimetre or two thick. The same roughness everywhere: the sheets shine differently.
-
-### Salvaged bricks (chipped, folded, spalled, no two alike)
-
-**Trick.** Three steps, as for the stone wall below: which brick lies where (`tiles`, `masonry` or a `layout` measured from a photo), what the bricks look like (`brick_faces`), what fills the joints (`fill_joints`). Every brick gets its own mix by chance: one is nearly whole, the next is folded, the third has lost its skin. `sag` lets the mortar hang between the bricks and climb onto their edges. The colour follows the relief: `b.chip` shows fresher clay where a piece is off, `b.holes` is darker, `j.film` is lime that still sticks to the faces, torn by the threshold and left out of the holes.
-
-**Trap.** Turning every knob up: damage reads as damage only beside bricks that are nearly whole. Lime as a soft mask looks sprayed on: cut it with a narrow `smoothstep`. `relief` lower than `size` lays the bricks flat with the mortar.
 
 ### Windows sunk into a wall, pillars that stand out
 

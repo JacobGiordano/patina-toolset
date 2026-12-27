@@ -445,6 +445,14 @@ def test_export_png_normal16(tmp_path):
     assert n.dtype == np.uint16 and n.shape == (32, 32, 3) and (n[..., 2] == 0).all()
 
 
+def test_no_export_suggests_a_name_that_remix_reads_as_a_number(tmp_path):
+    (tmp_path / "dyno_floor.pat").write_text(RECIPE)
+    export_material(tmp_path / "dyno_floor.pat", tmp_path / "a", 32, "remix-png")
+    export_material(tmp_path / "dyno_floor.pat", tmp_path / "b", 32, "remix")
+    assert json.loads((tmp_path / "a" / "ingest.json").read_text())["material"] == "mat_patina_dyno_floor"
+    assert 'def Material "mat_patina_dyno_floor"' in (tmp_path / "b" / "material.usda").read_text()
+
+
 def test_export_remix_png(tmp_path):
     files = export_material(RECIPE, tmp_path, 32, "remix-png", key="6A9474D3CF7EFDE1")
     ingest = json.loads((tmp_path / "ingest.json").read_text())
