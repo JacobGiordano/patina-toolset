@@ -54,7 +54,30 @@ fn blots(key: u32, k: u32, l: vec2<f32>, big: f32, share: f32, rag: f32, U: f32)
         let d = (f - vec2<f32>(f32(gx) + u01(hash2(h, 0u, 0u)), f32(gy) + u01(hash2(h, 1u, 0u)))) * cell;
         let t = r * (1.0 + 0.75 * rag) - length(d * vec2<f32>(0.75 + 0.4 * u01(hash2(h, 5u, 0u)), 1.0));
         let faint = min(1.0, (r * U) * (r * U));
-        out = max(out, faint * clamp(t / max(0.12 * r, 0.7 / U) + 0.5, 0.0, 1.0) * (0.55 + 0.45 * u01(hash2(h, 4u, 0u))));
+        out = max(out, faint * clamp(t / max(0.12 * r, 0.7 / U) + 0.5, 0.0, 1.0) * (0.8 + 0.2 * u01(hash2(h, 4u, 0u))));
+    } }
+    return out;
+}
+
+// bowls of every size up to big (u), most of them small: x = depth (u), y = 1 inside
+fn bowls(key: u32, k: u32, l: vec2<f32>, big: f32, share: f32, U: f32) -> vec2<f32> {
+    if (share <= 0.0) { return vec2<f32>(0.0); }
+    let s = hash_seed(key, k);
+    let cell = 2.2 * big;
+    let x = l / cell + 9.0 * vec2<f32>(draw(s, 1u), draw(s, 2u));
+    let i = vec2<i32>(floor(x)); let f = x - floor(x);
+    var out = vec2<f32>(0.0);
+    for (var gy = -1; gy <= 1; gy++) { for (var gx = -1; gx <= 1; gx++) {
+        let h = hash2(s, u32(wrap_coord(i.x + gx, FREE.x)), u32(wrap_coord(i.y + gy, FREE.y)));
+        if (u01(hash2(h, 3u, 0u)) >= share) { continue; }
+        let c = u01(hash2(h, 2u, 0u));
+        let r = big * (0.15 + 0.85 * c * c);
+        let d = (f - vec2<f32>(f32(gx) + u01(hash2(h, 0u, 0u)), f32(gy) + u01(hash2(h, 1u, 0u)))) * cell;
+        let turn = 6.2832 * u01(hash2(h, 5u, 0u));
+        let e = vec2<f32>(cos(turn) * d.x + sin(turn) * d.y, (1.0 + 0.6 * u01(hash2(h, 6u, 0u))) * (cos(turn) * d.y - sin(turn) * d.x)) / r;
+        let q = max(1.0 - dot(e, e), 0.0);
+        let faint = min(1.0, (r * U) * (r * U));
+        out = max(out, faint * vec2<f32>(r * (0.10 + 0.32 * u01(hash2(h, 4u, 0u))) * q * (2.0 - q), clamp(1.8 * q, 0.0, 1.0)));
     } }
     return out;
 }
@@ -139,7 +162,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     var b: Lay;
     if (params.given == 1u) { b = given(p, U); } else { b = laid(s, texel_uv(gid.xy, ctx.size), U); }
     if (b.id == 0u) {
-        textureStore(out_dst, p, vec4<f32>(-3.0, -9.0, 1.0, 0.0)); textureStore(out_more, p, vec4<f32>(0.0)); textureStore(out_number, p, vec4<u32>(0u)); return;
+        textureStore(out_dst, p, vec4<f32>(-3.0, -9.0, 1.0, 0.0)); textureStore(out_more, p, vec4<f32>(0.0)); textureStore(out_grain, p, vec4<f32>(0.5, 0.5, 0.0, 0.0)); textureStore(out_number, p, vec4<u32>(0u)); return;
     }
     let me = hash_seed(hash_seed(s, 9u), b.id);
     let v = params.variety;
@@ -154,9 +177,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let half = 0.5 * params.joint / U;
     let a = vec2<f32>(draw(me, 4u) * draw(me, 5u), draw(me, 6u) * draw(me, 7u)) * vec2<f32>(1.1, 0.75) * v + 0.22 * odd;
     let c = vec2<f32>(draw(me, 8u) * draw(me, 9u), draw(me, 10u) * draw(me, 11u)) * vec2<f32>(1.1, 0.75) * v + 0.22 * odd;
-    var gone = vec2<f32>(half);
-    if (params.given == 1u) { gone = vec2<f32>(half); }
-    let shrink = select(0.7, 0.3, params.given == 1u);
+    let gone = vec2<f32>(half);
+    let shrink = select(0.7, 0.0, params.given == 1u);
     let hw = max(b.hw - gone - 0.5 * shrink * (a + c), vec2<f32>(0.4));
     let at = b.l - 0.5 * shrink * (a - c);
     let lean = 0.030 * v * (draw(me, 12u) - 0.5) * min(1.0, 9.0 / max(hw.x, hw.y));
@@ -167,20 +189,20 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 
     // 2. the outline: straight, with corners that are a little round; the long edges bow by a millimetre
     let corner = 20u + select(0u, 1u, l.x > 0.0) + select(0u, 2u, l.y > 0.0);
-    let round_c = min(0.14 + 0.35 * draw(me, corner) * draw(me, corner) + 0.8 * params.worn, 0.45 * min(hw.x, hw.y));
+    let round_c = min(0.18 + (0.25 + 1.1 * v * v) * draw(me, corner) * draw(me, corner) + 2.2 * params.worn * (0.4 + draw(me, corner)), 0.45 * min(hw.x, hw.y));
     let e = abs(l) - (hw - round_c);
     var side = round_c - length(max(e, vec2<f32>(0.0))) - min(max(e.x, e.y), 0.0);
-    if (params.given == 1u) { side = min(side, b.own - half); }
+    if (params.given == 1u) { side = min(side, b.own - half) + 0.22 * (1.0 - clamp(2.2 * params.recess, 0.0, 1.0)); }              // what is given is what shows: the mortar covers the rim
     let crumb = bn(me, 21u, x, vec2<f32>(0.45), 4, 0.6, U);
-    side += (0.05 + 0.10 * odd) * bn(me, 20u, x, vec2<f32>(4.5), 3, 0.5, U) + (0.018 + 0.05 * params.torn + 0.05 * params.worn) * crumb * min(own_rough, 1.6);
+    side += (0.04 + 0.34 * v * v + 0.10 * odd + 0.5 * params.worn) * bn(me, 20u, x, vec2<f32>(3.2, 2.2), 5, 0.55, U) + (0.025 + 0.06 * params.torn + 0.12 * params.worn) * crumb * min(own_rough, 1.6);
 
     // 3. the face
     let fine = bn(me, 27u, x, vec2<f32>(0.5, 0.4), 6, 0.78, U);
     let bow = bn(me, 25u, x, vec2<f32>(9.0, 5.0), 2, 0.5, U);
     let cloud = bn(me, 50u, x, vec2<f32>(6.0, 3.2), 5, 0.55, U);
-    let back = max(v * (0.75 * (draw(me, 30u) - 0.5) - 0.9 * pow(draw(me, 31u), 9.0)), 0.06 - max(params.recess, 0.0));      // never behind its joints
-    var face = back + v * (0.36 * (draw(me, 32u) - 0.5) * x.x / hl.x + 0.34 * (draw(me, 33u) - 0.5) * x.y / hl.y)
-               + (0.05 + 0.22 * v * draw(me, 34u) * draw(me, 34u) + 0.3 * odd) * bow + 0.018 * (0.5 + 0.5 * own_rough) * fine;
+    let back = max(v * v * (0.22 * (draw(me, 30u) - 0.5) - 0.3 * pow(draw(me, 31u), 9.0)), 0.06 - max(params.recess, 0.0));      // never behind its joints
+    var face = back + v * v * (0.12 * (draw(me, 32u) - 0.5) * x.x / hl.x + 0.10 * (draw(me, 33u) - 0.5) * x.y / hl.y)
+               + (0.05 + 0.14 * v * draw(me, 34u) * draw(me, 34u) + 0.3 * odd) * bow + 0.05 * v * cloud + 0.045 * (0.45 + 0.55 * own_rough) * fine;
     // drag marks: fine lines lengthwise, where the clay came out of the press
     let drag = bn(me, 26u, x + vec2<f32>(0.0, 0.03 * (draw(me, 35u) - 0.5) * x.x), vec2<f32>(5.0, 0.42), 4, 0.6, U);
     face += 0.022 * own_rough * drag * fr_smooth(-0.3, 0.6, bow + cloud);
@@ -189,12 +211,13 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let tear = params.torn * where_t * mix(1.0, own_rough, 0.6);
     var scab = 0.0;
     if (tear > 0.0) {
-        let warp = 0.35 * vec2<f32>(bn(me, 38u, x, vec2<f32>(0.9), 4, 0.6, U), bn(me, 39u, x, vec2<f32>(0.9), 4, 0.6, U));
-        let t1 = 2.6 * bn(me, 40u, x + warp, vec2<f32>(3.4, 1.25), 4, 0.52, U);
-        let t2 = 2.2 * bn(me, 41u, x + warp, vec2<f32>(1.3, 0.55), 4, 0.55, U);
+        let warp = vec2<f32>(0.40, 0.30) * vec2<f32>(bn(me, 38u, x, vec2<f32>(0.9), 5, 0.65, U), bn(me, 39u, x, vec2<f32>(0.9), 5, 0.65, U));
+        let along = vec2<f32>(3.6, 1.5) * (0.7 + 0.6 * draw(me, 49u));
+        let t1 = 2.0 * bn(me, 40u, x + warp, along, 5, 0.55, U);
+        let t2 = 1.8 * bn(me, 41u, x + warp, 0.38 * along, 4, 0.6, U);
         let s1 = floor(t1) + fr_smooth(0.0, 0.22, t1 - floor(t1)) - 0.35 * (t1 - floor(t1));
         let s2 = floor(t2) + fr_smooth(0.0, 0.3, t2 - floor(t2)) - 0.35 * (t2 - floor(t2));
-        scab = 0.105 * s1 + 0.045 * s2;
+        scab = 0.17 * s1 + 0.06 * s2;
         face += tear * scab;
     }
     // folds of hand-moulded clay: a lip that is sharp on one side and runs out on the other
@@ -212,18 +235,21 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     // pits: where a pebble or a bit of coal was. Many on a few bricks, hardly any on most
     let pitted = params.pits * mix(0.35, 2.4 * pow(draw(me, 54u), 2.5) + 0.1, v);
     let rag = bn(me, 55u, x, vec2<f32>(0.35), 5, 0.65, U);
-    let pit = blots(me, 56u, x, 0.42, 0.55 * pitted, rag, U);
-    face -= 0.17 * pit * (0.6 + 0.4 * draw(me, 57u));
+    let grit = bn(me, 59u, x, vec2<f32>(0.4), 5, 0.75, U);
+    let ragged = bn(me, 22u, x, vec2<f32>(1.2), 5, 0.6, U);
+    let herd = clamp(0.55 + 1.5 * bn(me, 24u, x, vec2<f32>(5.0, 3.5), 2, 0.5, U), 0.05, 1.6);          // more of them on one part of the brick
+    let wob = x + vec2<f32>(0.09, 0.07) * (vec2<f32>(rag, grit) + 1.4 * ragged);
+    let bowl = max(bowls(me, 56u, wob, 0.55, 0.8 * pitted * herd, U), bowls(me, 48u, wob, 0.20, 1.1 * pitted * herd, U));
+    let pit = bowl.y;
+    face -= bowl.x;
 
     // 4. what broke off. Each brick has a few places where that may have happened, and on most of them it did not
     let rock = scoop(me, 58u, x, vec2<f32>(1.5, 1.0));
-    let ragged = bn(me, 22u, x, vec2<f32>(1.2), 5, 0.6, U);
-    let grit = bn(me, 59u, x, vec2<f32>(0.4), 5, 0.75, U);
     var cut = 9.0;
     let damage = params.chips * mix(0.45, 0.12 + 2.3 * hurt, v);
     for (var k = 0u; k < 7u; k++) {
         let key = hash_seed(me, 100u + k);
-        if (draw(key, 0u) >= 0.25 + 0.75 * damage) { continue; }
+        if (draw(key, 0u) >= 0.85 * damage) { continue; }
         let big = draw(key, 1u);
         let r = (0.18 + 0.5 * big + 2.6 * pow(big, 7.0)) * (0.35 + 0.9 * min(damage, 1.6));
         // somewhere on the rim; two of the seven are corners
@@ -250,25 +276,33 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         face = min(face, floor_);
     }
     // the arris: a quarter round, sharper here and softer there
-    let soft = (0.10 + 0.14 * fr_smooth(-0.3, 0.6, bn(me, 64u, x, vec2<f32>(3.0), 2, 0.5, U)) + 0.9 * params.worn) * mix(1.0, 0.6 + 0.8 * draw(me, 65u), v);
+    let soft = (0.20 + 0.16 * fr_smooth(-0.3, 0.6, bn(me, 64u, x, vec2<f32>(3.0), 2, 0.5, U)) + 0.9 * params.worn) * mix(1.0, 0.6 + 0.8 * draw(me, 65u), v);
     let z = 1.0 - clamp(side / soft, 0.0, 1.0);
     face -= soft * (1.0 - sqrt(max(1.0 - z * z, 0.0)));
-    let height = max(face + 5.0 * min(side, 0.0), -3.0);
+    let height = max(face + 1.6 * min(side, 0.0), -3.0);
 
     // 5. the kiln: smoky middle, bands where others lay across, iron that melted
     let q = x / hl;
     let far = pow(pow(abs(q.x + 0.35 * (draw(me, 70u) - 0.5)), 3.0) + pow(abs(q.y + 0.5 * (draw(me, 71u) - 0.5)), 3.0), 1.0 / 3.0);
     let edge_c = 0.30 + 0.55 * draw(me, 72u);
-    let core = (1.0 - fr_smooth(edge_c - 0.28, edge_c + 0.20, far + 0.22 * cloud)) * fr_smooth(0.30, 1.0, draw(me, 73u));
+    // smoke has ragged borders; patches of another clay are sharp here and run out there
+    let mottle = bn(me, 83u, x + 0.5 * vec2<f32>(rag, ragged), vec2<f32>(3.0, 1.7), 6, 0.66, U);
+    let core = (1.0 - fr_smooth(edge_c - 0.22, edge_c + 0.16, far + 0.26 * cloud + 0.34 * mottle + 0.10 * grit)) * fr_smooth(0.20, 0.8, draw(me, 73u));
     var band = 0.0;
     let one = 1.7 * (draw(me, 74u) - 0.5); let wide = 0.10 + 0.32 * draw(me, 75u);
     let rim = 0.03 + 0.10 * draw(me, 76u);
-    if (draw(me, 77u) < 0.55) { band = (1.0 - fr_smooth(wide - rim, wide + rim, abs(q.x - one + 0.04 * cloud))) * (0.4 + 0.6 * draw(me, 78u)) * (0.75 + 0.35 * cloud); }
+    if (draw(me, 77u) < 0.55) { band = (1.0 - fr_smooth(wide - rim, wide + rim, abs(q.x - one + 0.05 * cloud + 0.05 * mottle))) * (0.4 + 0.6 * draw(me, 78u)) * (0.75 + 0.35 * cloud); }
     let iron = pow(draw(me, 79u), 2.0);
     let flock = fr_smooth(-0.5, 0.5, bn(me, 80u, x, vec2<f32>(4.0, 2.5), 3, 0.5, U));
-    let spots = max(blots(me, 81u, x, 0.75, 0.75 * iron * flock, 1.1 * rag, U), blots(me, 82u, x, 0.20, 0.10 + 0.5 * iron * flock, 0.7 * rag, U));
-    let shade = (1.0 + 0.10 * cloud + 0.05 * drag + 0.12 * fine + 0.10 * grit * broken) * (1.0 - 0.35 * pit) * (1.0 - 0.40 * fold) * (1.0 + 0.5 * clamp(tear * scab, -0.25, 0.15));
+    // iron: molten blots of no shape at all, mostly where the smoke is
+    let run = x + 0.55 * vec2<f32>(rag + 0.8 * ragged, 0.8 * rag);
+    let spots = max(blots(me, 81u, run, 0.9, params.spots * (0.35 + 0.9 * iron) * (0.4 + core) * (0.3 + flock), 0.9 * grit, U), blots(me, 82u, run, 0.22, params.spots * (0.35 + 0.9 * iron), 0.8 * grit, U));
+    // sand and crushed brick in the clay: dark and pale grains
+    let speck = 0.5 + 0.5 * (blots(me, 84u, x, 0.13, 0.5, rag, U) - blots(me, 85u, x, 0.16, 0.45, rag, U)) + 0.10 * fine;
+    let patch_ = 0.5 + 0.5 * clamp(1.7 * mottle + 0.35 * fine * abs(mottle), -1.0, 1.0);
+    let shade = (1.0 + 0.10 * cloud + 0.05 * drag + 0.16 * fine + 0.06 * rag + 0.10 * grit * broken) * (1.0 - 0.35 * pit) * (1.0 - 0.40 * fold) * (1.0 + 0.5 * clamp(tear * scab, -0.25, 0.15));
     textureStore(out_dst, p, vec4<f32>(height, side, shade, broken));
     textureStore(out_more, p, vec4<f32>(core, clamp(band, 0.0, 1.0), spots, max(pit, fold)));
+    textureStore(out_grain, p, vec4<f32>(patch_, clamp(speck, 0.0, 1.0), tear * scab, 0.0));
     textureStore(out_number, p, vec4<u32>(b.id, 0u, 0u, 0u));
 }

@@ -6,14 +6,14 @@ from patina.tex.nodes.masonry import BOX
 from patina.tex.nodes.stone_faces import MARK, emit_near
 
 BONDS = ("running", "third", "flemish", "english", "stack", "common", "wild")
-SHAPE = ("joint", "variety", "chips", "torn", "creased", "pits", "spalled", "worn", "recess", "seed")
+SHAPE = ("joint", "variety", "chips", "torn", "creased", "pits", "spots", "spalled", "worn", "recess", "seed")
 F = lambda *names: [(n, "u32" if n == "seed" else "f32") for n in names]
 FACE = kernel("bricks_face", "pattern/bricks_face.wgsl", params=[("count", "vec2<i32>"), ("bond", "u32"), ("given", "u32"), ("size", "f32"), *F(*SHAPE)],
-              inputs={"pieces": Id, "near": Vec2, "reach": Color}, outputs={"dst": Color, "more": Color, "number": Id})
+              inputs={"pieces": Id, "near": Vec2, "reach": Color}, outputs={"dst": Color, "more": Color, "grain": Color, "number": Id})
 MASK = kernel("bricks_mask", "pattern/bricks_mask.wgsl", params=[("size", "f32")], inputs={"src": Color}, outputs={"dst": Color})
-OUTPUTS = {"height": Gray, "id": Id, "piece": Id, "brick": Gray, "tone": Gray, "core": Gray, "band": Gray, "spots": Gray, "holes": Gray, "chip": Gray, "film": Gray}
+OUTPUTS = {"height": Gray, "id": Id, "piece": Id, "brick": Gray, "tone": Gray, "core": Gray, "band": Gray, "spots": Gray, "holes": Gray, "chip": Gray, "film": Gray, "mottle": Gray, "speck": Gray}
 BED = kernel("bricks_bed", "pattern/bricks_bed.wgsl", params=[("size", "f32"), ("f", "i32"), *F("recess", "hollow", "smear", "aged", "seed")],
-             inputs={"src": Color, "more": Color, "number": Id, "wide": Color, "tight": Color}, outputs=OUTPUTS)
+             inputs={"src": Color, "more": Color, "grain": Color, "number": Id, "wide": Color, "tight": Color}, outputs=OUTPUTS)
 
 
 def bricks_passes(plan):
@@ -21,14 +21,14 @@ def bricks_passes(plan):
     none = lambda n, t: FieldHandle("dummy", n, t, (1, 1))
     near, reach = emit_near(plan, pieces) if pieces else (none("near", Vec2), none("reach", Color))
     size = p["size"] if pieces else plan.ctx.size[1] / p["count"][1]                       # a course, texels
-    raw, more, number, mask, wide, tight = plan.temp(Color), plan.temp(Color), plan.temp(Id), plan.temp(Color), plan.temp(Color), plan.temp(Color)
+    raw, more, grain, number, mask, wide, tight = plan.temp(Color), plan.temp(Color), plan.temp(Color), plan.temp(Id), plan.temp(Color), plan.temp(Color), plan.temp(Color)
     plan.dispatch(FACE, params={"count": tuple(p["count"]), "bond": BONDS.index(p["bond"]), "given": int(bool(pieces)), "size": size, **{n: p[n] for n in SHAPE}},
-                  inputs={"pieces": pieces or none("pieces", Id), "near": near, "reach": reach}, outputs={"dst": raw, "more": more, "number": number}, label="bricks_face")
+                  inputs={"pieces": pieces or none("pieces", Id), "near": near, "reach": reach}, outputs={"dst": raw, "more": more, "grain": grain, "number": number}, label="bricks_face")
     plan.dispatch(MASK, params={"size": size}, inputs={"src": raw}, outputs={"dst": mask}, label="bricks_mask")
     emit_blur(plan, mask, wide, 0.32 * size / 7, "bricks_wide")
     emit_blur(plan, mask, tight, 0.12 * size / 7, "bricks_tight")
     plan.dispatch(BED, params={"size": size, "f": max(round(plan.ctx.size[0] / size), 1), **{n: p[n] for n in ("recess", "hollow", "smear", "aged", "seed")}},
-                  inputs={"src": raw, "more": more, "number": number, "wide": wide, "tight": tight}, outputs={n: plan.output(n) for n in OUTPUTS}, label="bricks_bed")
+                  inputs={"src": raw, "more": more, "grain": grain, "number": number, "wide": wide, "tight": tight}, outputs={n: plan.output(n) for n in OUTPUTS}, label="bricks_bed")
 
 
 @node(
@@ -45,6 +45,7 @@ def bricks_passes(plan):
         "torn": Float(0.0, 1.0, default=0.0, doc="drag-faced (rustic, wire-cut) bricks: skin lifted in scabs"),
         "creased": Float(0.0, 1.0, default=0.0, doc="hand-moulded bricks: folds of the clay"),
         "pits": Float(0.0, 1.0, default=0.3, doc="small holes, many on a few bricks"),
+        "spots": Float(0.0, 1.0, default=0.0, doc="iron that melted in the kiln: dark ragged blots, most of them in the smoky middle"),
         "spalled": Float(0.0, 1.0, default=0.0, doc="share of the bricks that lost their skin to frost"),
         "worn": Float(0.0, 1.0, default=0.05, doc="rounded edges and corners: 0.4 = a century of weather"),
         "recess": Float(-0.5, 2.0, default=0.35, doc="how far the mortar lies behind the bricks, about cm"),
@@ -59,4 +60,4 @@ def bricks_passes(plan):
     tests=TestSpec(),
     doc="A brick wall.",
 )
-def bricks(ctx, id, count, bond, size, joint, variety, chips, torn, creased, pits, spalled, worn, recess, hollow, smear, aged, seed): ...
+def bricks(ctx, id, count, bond, size, joint, variety, chips, torn, creased, pits, spots, spalled, worn, recess, hollow, smear, aged, seed): ...
