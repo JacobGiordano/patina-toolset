@@ -140,6 +140,9 @@ A model file (`.asset`, for example a fence) opens on the same page. Drag turns 
 
 When there is a newer Patina, a window shows what is new in it when the page opens:
 
+![A window that says a new version is here, with what changed and three buttons](images/gui-new-version.png)
+*A new version, and what it brings.*
+
 - **Remind me tomorrow** closes it for a day.
 - **Skip this version** stays quiet until the version after it.
 - **Don't notify me again** switches it off. You can switch it on again under **What's new** at the top right, which also shows the changes of every version.

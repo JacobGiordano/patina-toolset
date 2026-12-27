@@ -4,7 +4,7 @@ A page in your browser that shows the material while the recipe is being written
 values yourself, and point at a spot to tell the agent about it. What you change is written into the recipe, so the agent works on with it. The agent
 sees the same page: [below](#for-the-agent-patina-look).
 
-![The page with an old brick wall: the agent has answered a note, and a click on a spot shows what lies there](gui.png)
+![The page with a brick wall: the agent has answered a note, the values are on the right and the versions below](gui.png)
 
 ```
 patina gui                                       # this folder: shows the recipe that was changed last, and jumps to the next one
