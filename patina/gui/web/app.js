@@ -503,6 +503,51 @@ function hands() {
     };
 }
 
+// ---------------------------------------------------------------- new versions
+function inline(text) {                                  // **bold**, `code` and [links](address); everything else stays plain text
+    return text.split(/(\*\*[^*]+\*\*|`[^`]+`|!?\[[^\]]*\]\([^)\s]+\))/).map(t => {
+        const link = /^(!?)\[([^\]]*)\]\(([^)\s]+)\)$/.exec(t);
+        if (link) return link[1] ? "" : link[3].startsWith("https:") ? make("a", { href: link[3], target: "_blank", rel: "noopener noreferrer", textContent: link[2] }) : link[2];
+        return /^\*\*.+\*\*$/.test(t) ? make("b", {}, ...inline(t.slice(2, -2))) : /^`.+`$/.test(t) ? make("code", { textContent: t.slice(1, -1) }) : t;
+    });
+}
+function notes(text) {                                   // the text of a release; pictures and the closing words, which this window has itself, are left out
+    const out = []; let list = null;
+    for (const line of text.split(/\r?\n/)) {
+        const t = line.trim(), item = /^[-*] +(.*)$/.exec(t), head = /^#+ +(.*)$/.exec(t) || /^\*\*([^*]+)\*\*$/.exec(t);
+        if (head && /^please support/i.test(head[1])) break;
+        if (/^\*\*(New here|Updating)\?/.test(t) || /^!\[[^\]]*\]\([^)]*\)$/.test(t)) continue;
+        if (item) { if (!list) out.push(list = make("ul")); list.append(make("li", {}, ...inline(item[1]))); continue; }
+        list = null;
+        if (head) out.push(make("h4", {}, ...inline(head[1]))); else if (t) out.push(make("p", {}, ...inline(t)));
+    }
+    return out;
+}
+async function news(asked) {
+    let d; if (asked) { $("#news-line").textContent = "Asking GitHub ..."; for (const b of ["off", "skip", "later"]) $(`#news-${b}`).hidden = true; $("#news-list").replaceChildren(); $("#news-box").showModal(); }
+    try { const r = await fetch(url("updates", asked ? "&asked" : "")); if (!r.ok) return; d = await r.json(); } catch { $("#news-line").textContent = "Patina does not answer."; return; }
+    if (!asked && (!d.show || $("dialog[open]"))) return;
+    const newest = d.newer[0], pop = !asked && !!newest;
+    $("#news-title").textContent = pop ? `Patina ${newest} is here` : "What's new in Patina";
+    $("#news-line").replaceChildren(...inline(newest ? `You have ${d.here}${pop ? "" : `, the newest is ${newest}`}. To update, run \`git pull\` and then \`uv sync --extra mcp\` in the folder of Patina, and start this page again.`
+        : d.failed ? `You have ${d.here}. GitHub could not be reached, so there may be a newer version: see [the list of versions](${d.page}).` : `You have ${d.here}, the newest version.`));
+    const list = pop ? d.releases.filter(r => d.newer.includes(r.version)) : d.releases;
+    $("#news-list").replaceChildren(...list.flatMap(r => [make("h3", {}, `Patina ${r.version}`, make("small", { textContent: r.date + (r.version === d.here ? ", the one you have" : "") })), ...notes(r.notes)]));
+    $("#news-daily").checked = d.daily; $("#news-daily").parentElement.hidden = pop;
+    for (const b of ["off", "skip", "later"]) $(`#news-${b}`).hidden = !pop;
+    $("#news-close").hidden = pop; $("#news-box").dataset.version = pop ? newest : "";
+    $("#whats-new").classList.toggle("new", !!newest);
+    if (pop) $("#news-box").showModal();
+    $("#news-list").scrollTop = 0;
+}
+function newsButtons() {
+    const box = $("#news-box"), done = choice => { send("updates", { choice, version: box.dataset.version }); box.dataset.version = ""; box.close(); };
+    for (const b of ["off", "skip", "later"]) $(`#news-${b}`).onclick = e => { e.preventDefault(); done(b); if (b === "off") say("Patina will not look for new versions any more. You can switch it on again under What's new."); };
+    box.addEventListener("close", () => { if (box.dataset.version) done("later"); });                    // Esc means later
+    $("#news-daily").onchange = e => send("updates", { choice: e.target.checked ? "on" : "off" });
+    $("#whats-new").onclick = () => news(true);
+}
+
 function controls() {                                    // the buttons show the view, also when the agent has turned it
     for (const o of $$("[data-mode]")) o.setAttribute("aria-pressed", o.dataset.mode === viewer.mode);
     for (const o of $$(".flat-only")) o.hidden = viewer.mode !== "flat";
@@ -519,9 +564,9 @@ async function begin() {
     }
     viewers = { material: viewer, model: new ModelViewer($("#model"), drawn) };
     viewer.onLost = () => { status("error", "The graphics card was reset. The page starts again."); setTimeout(() => location.reload(), 1200); };
-    hands();
+    hands(); newsButtons();
     fetch(url("light")).then(r => r.arrayBuffer()).then(b => viewers.material.setLight(b)).catch(gone);
-    await load(); listen();
+    await load(); listen(); news(false);
     window.patina = { get viewer() { return viewer; }, get state() { return st; } };              // for the tests, and for curious people
 }
 begin();

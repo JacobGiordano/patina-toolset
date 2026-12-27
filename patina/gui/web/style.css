@@ -166,8 +166,14 @@ dialog form > label { display: grid; gap: 5px; color: var(--dim); } dialog label
 @container (max-width: 700px) { .light > label { display: none; } }
 @container (max-width: 480px) { .set button { padding: 4px 8px; } #pad { width: 52px; height: 52px; } .top .pick { padding-left: 0; font-size: 0; gap: 0; } .pick select { font-size: 13px; } }
 #support { display: flex; align-items: center; gap: 6px; margin: 0; padding-left: 10px; border-left: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
-#support a { color: var(--you); border: 1px solid #6b5a2e; border-radius: 14px; padding: 3px 11px; text-decoration: none; font-weight: 600; }
-#support a:hover { background: var(--you); border-color: var(--you); color: #1c1605; }
+#support a, .support a { color: var(--you); border: 1px solid #6b5a2e; border-radius: 14px; padding: 3px 11px; text-decoration: none; font-weight: 600; }
+#support a:hover, .support a:hover { background: var(--you); border-color: var(--you); color: #1c1605; }
+#news-box { width: min(640px, calc(100vw - 32px)); } #news-line { color: var(--dim); } #news-line code, #news-list code { background: var(--raised); border-radius: 4px; padding: 1px 5px; user-select: all; }
+.support { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid #6b5a2e; border-radius: 9px; background: #ffce5c14; } .support span { flex: 1; } .support b { display: block; }
+#news-list { max-height: min(46vh, 460px); overflow-y: auto; user-select: text; overflow-wrap: anywhere; padding-right: 8px; } #news-list:empty { display: none; }
+#news-list h3 { font-size: 15px; margin: 18px 0 6px; } #news-list h3:first-child { margin-top: 0; } #news-list h3 small { color: var(--dim); font-weight: 400; margin-left: 6px; }
+#news-list h4 { font-size: 13px; margin: 12px 0 4px; } #news-list p { margin: 6px 0; } #news-list ul { padding-left: 18px; } #news-list li { margin: 3px 0; } #news-list a { color: var(--accent); }
+#news-box form > .check { display: flex; } #news-box .check input { width: auto; } #news-box .row { flex-wrap: wrap; }
 @media (max-width: 1150px) { #support span { display: none; } }
 @media (max-width: 860px) {
   main { grid-template: "stage" minmax(260px, 1fr) "below" auto "aside" minmax(180px, 36%) / 1fr; }

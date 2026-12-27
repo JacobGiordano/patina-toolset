@@ -17,6 +17,7 @@ from patina.cli import main
 from patina.gui import history, server
 from patina.gui import session as SE
 from patina.gui import settings as S
+from patina.gui import updates
 from patina.lang import compile_recipe
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +39,7 @@ material(relief=0.01, tile_size=1.0, base=surface(albedo=paint, roughness=0.45, 
 def own_cache(tmp_path_factory, monkeypatch):
     """The pages of the tests must not show up among the pages the user has open."""
     monkeypatch.setenv("PATINA_CACHE_DIR", str(tmp_path_factory.mktemp("cache")))
+    monkeypatch.setenv("PATINA_NO_UPDATE_CHECK", "1")
 
 
 def every(text):
@@ -320,7 +322,7 @@ def test_the_page_is_complete():
     assert not {i for i in re.findall(r"""\$\(["'`]#([\w-]+)(?![\w$-])""", js)} - ids
     assert not {i for i in re.findall(r'(?:for|aria-controls|aria-labelledby)="([\w-]+)"', html)} - ids
     support = [f'<a href="{to}" target="_blank" rel="noopener noreferrer"' for to in ("https://ko-fi.com/kim20913944", "https://www.patreon.com/c/sparkles1/membership")]
-    assert all(html.count(a) == 1 for a in support), "the two links that ask for support"
+    assert all(html.count(a) == 2 for a in support), "the two links that ask for support, at the top and in the window with the news"
     for f in web.iterdir():
         text = f.read_text(encoding="utf-8")
         for a in support:
@@ -341,3 +343,66 @@ def test_the_key_stays_the_same(tmp_path, monkeypatch):
     assert len(k) >= 20 and server.load_key() == k and server.key_file().is_relative_to(tmp_path)
     if os.name != "nt":
         assert server.key_file().stat().st_mode & 0o077 == 0, "only for the user"
+
+
+# --------------------------------------------------------------------------- new versions
+
+@pytest.fixture
+def github(monkeypatch):
+    """Two newer versions, and how often GitHub was asked."""
+    monkeypatch.delenv("PATINA_NO_UPDATE_CHECK")
+    monkeypatch.setattr(updates.patina, "__version__", "1.1.0")
+    asked = []
+    monkeypatch.setattr(updates, "fetch", lambda: asked.append(1) or [{"version": v, "date": "2027-01-01", "notes": "- new"} for v in ("1.0.0", "1.2.0", "1.10.0", "1.1.0")])
+    return asked
+
+
+def test_a_newer_version_is_shown_once_a_day(github):
+    n = updates.news()
+    assert n["show"] and n["newer"] == ["1.10.0", "1.2.0"] and [r["version"] for r in n["releases"]][0] == "1.10.0"
+    updates.news()
+    assert len(github) == 1, "asked once a day"
+    updates.choose("later")
+    assert not updates.news()["show"]
+
+
+def test_a_version_can_be_skipped(github, monkeypatch):
+    updates.news()
+    updates.choose("skip", "1.10.0")
+    assert not updates.news()["show"]
+    d = updates._read()
+    d["releases"].append({"version": "1.11.0", "date": "", "notes": ""})
+    updates._write(d)
+    assert updates.news()["show"], "the next version is told again"
+
+
+def test_never_again(github):
+    updates.choose("off")
+    n = updates.news()
+    assert not n["show"] and not n["daily"] and not github, "switched off: GitHub is not asked"
+    assert updates.news(asked=True)["releases"] and len(github) == 1, "the person opened the window"
+    updates.choose("on")
+    assert updates.news()["show"]
+
+
+def test_no_internet(github, monkeypatch):
+    def none():
+        raise OSError("no internet")
+    monkeypatch.setattr(updates, "fetch", none)
+    n = updates.news()
+    assert n["failed"] and not n["show"] and n["releases"] == []
+
+
+def test_what_github_answers(monkeypatch):
+    import io
+    said = [{"tag_name": "v1.2.0", "published_at": "2027-01-02T03:04:05Z", "body": "hello"}, {"tag_name": "v2.0.0", "draft": True}, {"tag_name": "v3.0.0", "prerelease": True}, {"tag_name": "nightly"}]
+    monkeypatch.setattr(updates.urllib.request, "urlopen", lambda q, timeout: io.BytesIO(json.dumps(said).encode()))
+    assert updates.fetch() == [{"version": "1.2.0", "date": "2027-01-02", "notes": "hello"}]
+
+
+def test_the_page_asks_for_news(page, github):
+    status, data = page.ask("GET", "/api/updates")
+    assert status == 200 and json.loads(data)["show"]
+    assert page.post("updates", choice="skip", version="1.10.0")[0] == 200
+    assert not json.loads(page.ask("GET", "/api/updates")[1])["show"]
+    assert page.post("updates", choice="nonsense")[0] == 400

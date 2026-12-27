@@ -123,11 +123,18 @@ Without a page the same command makes the same picture by itself and says so. Th
 What the person wrote stands on lines of its own, below `THE PERSON WROTE`, each beginning with `>`. Everything that comes out of a recipe (names, comments, mistakes) is put
 on one line first, so a recipe from somewhere else cannot pose as the person. Notes are kept in Patina's cache folder, not beside the recipe, for the same reason.
 
+## New versions
+
+When there is a newer Patina, a window says so when the page opens, with what is new in it. **Remind me tomorrow** closes it for a day, **Skip this version** until the next one
+comes, and **Don't notify me again** switches the check off. **What's new** at the top right shows the changes of every version at any time, and has the switch to turn the check on again.
+
+For this Patina asks GitHub for the list of versions, at most once a day, while the page is in use. Nothing about you or your work is sent. Setting `PATINA_NO_UPDATE_CHECK=1` switches it off as well.
+
 ## Good to know
 
 - `--size 2048` makes the finished picture sharper, `--size 512` faster. `--device cpu` needs no graphics card.
 - `--stay` keeps the page on one recipe, `--no-browser` only prints the address, `--port` takes another port.
-- Only your own computer can open the page, and only with the key at the end of the address. It loads nothing from the internet. `patina look` finds an open page by a
+- Only your own computer can open the page, and only with the key at the end of the address. It loads nothing from the internet, except the news about new versions (below). `patina look` finds an open page by a
   small file in Patina's cache folder that only you can read, and sends the key only to 127.0.0.1, after the page has proved that it knows the key itself.
 - The browser needs WebGL 2 (every current one has it). Where it draws slowly, without a graphics card for example, pictures are left out while a slider moves; the last one
   always comes. Without WebGL the values, versions and notes work all the same.

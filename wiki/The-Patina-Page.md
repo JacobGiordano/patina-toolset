@@ -113,8 +113,8 @@ Every saved state is kept with a small picture, whoever wrote it: "You" (changed
 
 The **Recipe text** tab shows the file. Green lines are new in this version, red shows what stood there before. To edit the text, use your editor or ask the agent.
 
-![The recipe text with the old soot value in red and the new one in green](images/gui-recipe-text.png)
-*What changed: the soot value.*
+![The recipe text with the old value of worn in red and the new one in green](images/gui-recipe-text.png)
+*What changed: the value `worn`.*
 
 ## Mistakes
 
@@ -135,6 +135,16 @@ A model file (`.asset`, for example a fence) opens on the same page. Drag turns 
 ## Export
 
 **Export ...** asks for the size (1K, 2K, 4K or 8K), the kind, the normal map direction (for PNG) and the folder. For RTX Remix it also asks which material of the game to replace: see [Exporting](Exporting.md).
+
+## New versions
+
+When there is a newer Patina, a window shows what is new in it when the page opens:
+
+- **Remind me tomorrow** closes it for a day.
+- **Skip this version** stays quiet until the version after it.
+- **Don't notify me again** switches it off. You can switch it on again under **What's new** at the top right, which also shows the changes of every version.
+
+Patina asks GitHub for the list of versions at most once a day. Nothing about you or your work is sent.
 
 ## Keyboard keys
 

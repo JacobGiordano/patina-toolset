@@ -20,6 +20,7 @@ from patina.gui import models as MO
 from patina.gui import pages
 from patina.gui import session as SE
 from patina.gui import settings as S
+from patina.gui import updates
 
 WEB = Path(__file__).with_name("web")
 FILES = {"/style.css": "text/css", "/app.js": "text/javascript", "/viewer.js": "text/javascript", "/model.js": "text/javascript", "/view.glsl": "text/plain", "/icon.svg": "image/svg+xml"}
@@ -105,6 +106,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send((WEB / "index.html").read_bytes(), "text/html; charset=utf-8")
             if u.path == "/api/state":
                 return self.answer(s.state())
+            if u.path == "/api/updates":
+                return self.answer(updates.news(asked="asked" in q))
             if u.path == "/api/events":
                 return self.events()
             if u.path == "/api/light":
@@ -220,6 +223,8 @@ class Handler(BaseHTTPRequestHandler):
             s.changed()
         elif what == "back":
             s.put_back(str(d["id"]), bool(d["again"]))
+        elif what == "updates":
+            updates.choose(str(d["choice"]), d.get("version"))
         elif what == "export":
             s.export(int(d["size"]), str(d["profile"]), d.get("normal"), d.get("folder"), d.get("key"))
         else:
