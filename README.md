@@ -168,7 +168,7 @@ recipe, remaking an old texture, meshes and exporting. The pages below are the f
 
 ## Please support Patina
 
-Enjoying Patina? Your support keeps new versions coming:
+Has Patina helped you? Help keep new versions coming:
 
 - **[Ko-fi](https://ko-fi.com/kim20913944)** for a one-time gift
 - **[Patreon](https://www.patreon.com/c/sparkles1/membership)** for monthly support

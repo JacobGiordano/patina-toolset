@@ -70,7 +70,7 @@ Patina runs on Linux and Windows, not on macOS. It is free and open source, made
 
 ## Please support Patina
 
-Enjoying Patina? Your support keeps new versions coming:
+Has Patina helped you? Help keep new versions coming:
 
 - **[Ko-fi](https://ko-fi.com/kim20913944)** for a one-time gift
 - **[Patreon](https://www.patreon.com/c/sparkles1/membership)** for monthly support
