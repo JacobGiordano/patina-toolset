@@ -167,7 +167,10 @@ def gaps(parts: list[tuple[str, Part]], meant=()) -> list[Finding]:
             if max(most, wide) * s.pixel > max(WIDEST, 1.5 * s.pixel):
                 continue
             who = own[s.tri[i, j]]
-            near = sorted({names[k] for k in who}, key=lambda n: -sum(int((who == k).sum()) for k in np.unique(who) if names[k] == n))
+            much: dict[str, int] = {}                    # how many pixels of the rim each name has; the same many: in the order of the file
+            for k, m in zip(*np.unique(who, return_counts=True)):
+                much[names[k]] = much.get(names[k], 0) + int(m)
+            near = sorted(much, key=lambda n: -much[n])
             if len(near) > 1 and not any(ours(n) for n in near):
                 found.setdefault(tuple(sorted(near[:2])), []).append((long * s.pixel, wide * s.pixel, side, s.at(i, j).mean(0), near))
     out = []
