@@ -46,7 +46,7 @@ Such a texture has 256 to 4096 pixels, about one for each 3000th of the thing; `
 |---|---|
 | `patina shape --new FILE.py` | writes a small shape to start from |
 | `patina shape painted --new FILE.pat` | writes the recipe of a worn stuff, to change; also `bare`, `solid` |
-| `patina check FILE.py` | runs it and looks from 25 directions for holes, faces that are inside out and faces in the same place; finds pieces that hang in the air |
+| `patina check FILE.py` | runs it and looks from 25 directions for holes, faces that are inside out and faces in the same place; finds pieces that hang in the air and narrow slits between parts that one sees through |
 | `patina mesh FILE.py [--only PART,PART] [-o FILE.npz]` | triangles, place and building time of every part; `-o`: the raw arrays |
 | `patina sheet FILE.py` | pictures. `--mode material, clay, stripes, wire, all`; `--view` a side or `DEGREES_ROUND,DEGREES_ABOVE`; `--focus` a part or a box; `--only`; `--quick`; `--width`; `--each`; `--against FILE` or `original` |
 | `patina export FILE.py -o FOLDER [--format usda, glb, usda+glb] [--profile remix:metres] [--replaces HASH]` | glTF and RTX Remix files |
@@ -57,6 +57,9 @@ All of them take `--json`. A shape file is a program and runs with your rights. 
 
 One mesh and one material for each stuff. The glTF file is in metres, y up. The USD file is made for **Fallout 4** unless you say otherwise: 70 units per metre, z up.
 For another game say `--profile remix:metres` (1 unit per metre, z up).
+
+The parts of one stuff become one mesh, which is what games want. **Which triangle came from which part** is in `export.json` under `parts`: `{"name": "lid", "mesh": 0, "material": "toaster_shell", "first_triangle": 1200, "triangles": 340}`.
+`mesh` counts the primitives of the glTF file and the meshes of `asset.usda` from 0; the triangles are in the file's own order. A part of two stuffs has a line for each.
 
 - **glTF**: colour, roughness, metal, normal map; glass, clear coat and light as the usual extensions (`KHR_materials_transmission`, `_clearcoat`, `_emissive_strength`).
 - **RTX Remix (USD)**: opaque materials with their DDS files, glass as Remix's own glass, light as an emissive colour. Remix has no clear coat: such a stuff becomes glossier instead.

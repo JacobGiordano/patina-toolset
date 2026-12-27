@@ -27,8 +27,8 @@ class Seen:
         return o + x * (np.asarray(j)[..., None] + 0.5 - w / 2) * self.pixel - y * (np.asarray(i)[..., None] + 0.5 - h / 2) * self.pixel + z * self.deep[i, j][..., None]
 
 
-def seen(P: np.ndarray, T: np.ndarray, look, res: int = 320, box=None, near: float = 0.0, up=(0, 0, 1)) -> Seen:
-    """look: from where (a direction out of the thing). box: (lowest, highest corner) that fills the picture. near: also finds pairs of faces that lie closer behind each other than this."""
+def _laid(P, T, look, res, box, up):
+    """The picture's frame, and the triangles in pixels of it: (frame, pixel, h, w, corners a b c with their depth, det, first pixel, width and height, number of pixels)."""
     f = place((0, 0, 0), look, up)
     lo, hi = (P.min(0), P.max(0)) if box is None else (np.asarray(box[0], float), np.asarray(box[1], float))
     o = (lo + hi) / 2
@@ -43,9 +43,14 @@ def seen(P: np.ndarray, T: np.ndarray, look, res: int = 320, box=None, near: flo
     u0, u1 = np.maximum(u0, 0), np.minimum(u1, [w - 1, h - 1])
     n = np.maximum(u1 - u0 + 1, 0)
     k = np.where(np.abs(det) > 1e-12, n[:, 0] * n[:, 1], 0)
-    pix, dep, who = [], [], []
-    order = np.flatnonzero(k)
-    for part in np.array_split(order, max(1, int(k.sum() // 4_000_000) + 1)):
+    return (o, f.x, f.y, f.z), px, int(h), int(w), a, b, c, det, u0, n, k
+
+
+def _filled(a, b, c, det, u0, n, k, order=None):
+    """The pixels of each triangle, as many at a time as the processor's own memory holds: (triangle, x, y, share of the second corner, of the third)."""
+    order = np.flatnonzero(k) if order is None else order
+    lots = np.cumsum(k[order]) // 250_000
+    for part in np.split(order, np.flatnonzero(np.diff(lots)) + 1):
         t = np.repeat(part, k[part])
         i = np.arange(len(t)) - np.repeat(np.cumsum(k[part]) - k[part], k[part])
         x, y = u0[t, 0] + i % n[t, 0], u0[t, 1] + i // n[t, 0]
@@ -53,8 +58,41 @@ def seen(P: np.ndarray, T: np.ndarray, look, res: int = 320, box=None, near: flo
         w1 = ((X - a[t, 0]) * (c[t, 1] - a[t, 1]) - (Y - a[t, 1]) * (c[t, 0] - a[t, 0])) / det[t]
         w2 = ((b[t, 0] - a[t, 0]) * (Y - a[t, 1]) - (b[t, 1] - a[t, 1]) * (X - a[t, 0])) / det[t]
         ok = (w1 >= 0) & (w2 >= 0) & (w1 + w2 <= 1)
-        t, w1, w2 = t[ok], w1[ok], w2[ok]
-        pix.append(y[ok] * w + x[ok])
+        yield t[ok], x[ok], y[ok], w1[ok], w2[ok]
+
+
+def covered(P: np.ndarray, T: np.ndarray, look, res: int = 320, box=None, up=(0, 0, 1)) -> np.ndarray:
+    """(h, w) where seen() has a triangle; much quicker, as nothing is put in order."""
+    _, _, h, w, *tri = _laid(P, T, look, res, box, up)
+    u0, n, k = tri[-3:]
+    out = np.zeros((h, w), bool)
+    order = np.flatnonzero(k)
+    order = order[np.argsort(-k[order], kind="stable")]                              # the large ones first: what lies wholly behind them need not be drawn
+    for lot in np.split(order, np.searchsorted(np.cumsum(k[order]), k.sum() * np.array([0.1, 0.25, 0.5, 0.75]))):
+        lot = lot[_count(~out, u0[lot], n[lot]) > 0]
+        for _, x, y, _, _ in _filled(*tri, lot):
+            out[y, x] = True
+    return out
+
+
+def _count(on: np.ndarray, first: np.ndarray, n: np.ndarray) -> np.ndarray:
+    """How many pixels are on in each box: its first (x, y), its (width, height)."""
+    s = np.zeros((on.shape[0] + 1, on.shape[1] + 1), np.int64)
+    s[1:, 1:] = on.cumsum(0).cumsum(1)
+    (x0, y0), (x1, y1) = first.T, (first + n).T
+    return s[y1, x1] - s[y0, x1] - s[y1, x0] + s[y0, x0]
+
+
+def seen(P: np.ndarray, T: np.ndarray, look, res: int = 320, box=None, near: float = 0.0, up=(0, 0, 1), at=None) -> Seen:
+    """look: from where (a direction out of the thing). box: (lowest, highest corner) that fills the picture. near: also finds pairs of faces that lie closer behind each other than this.
+    at: (h, w) only the triangles that may touch these pixels are drawn."""
+    frame, px, h, w, a, b, c, det, u0, n, k = _laid(P, T, look, res, box, up)
+    if at is not None:
+        on = np.flatnonzero(k)
+        k[on[_count(at, u0[on], n[on]) == 0]] = 0
+    pix, dep, who = [], [], []
+    for t, x, y, w1, w2 in _filled(a, b, c, det, u0, n, k):
+        pix.append(y * w + x)
         dep.append(a[t, 2] * (1 - w1 - w2) + b[t, 2] * w1 + c[t, 2] * w2)
         who.append(t)
     pix, dep, who = np.concatenate(pix or [np.zeros(0, int)]), np.concatenate(dep or [np.zeros(0)]), np.concatenate(who or [np.zeros(0, int)])
@@ -67,7 +105,7 @@ def seen(P: np.ndarray, T: np.ndarray, look, res: int = 320, box=None, near: flo
     if near > 0 and len(pix) > 1:
         s = np.flatnonzero(first[:-1] & ~first[1:] & (dep[:-1] - dep[1:] < near) & ((det[who[:-1]] > 0) == (det[who[1:]] > 0)) & (who[:-1] != who[1:]))
         pairs = np.stack([who[s], who[s + 1], pix[s]], 1)
-    return Seen(tri.reshape(h, w), deep.reshape(h, w), np.where(tri >= 0, det[tri] > 0, False).reshape(h, w), px, (o, f.x, f.y, f.z), pairs)
+    return Seen(tri.reshape(h, w), deep.reshape(h, w), np.where(tri >= 0, det[tri] > 0, False).reshape(h, w), px, frame, pairs)
 
 
-__all__ = ["SIDES", "Seen", "seen"]
+__all__ = ["SIDES", "Seen", "covered", "seen"]

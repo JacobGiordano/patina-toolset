@@ -478,6 +478,10 @@ These parts have no underside, or one sees into them from below. Right for a thi
 
 This piece touches nothing: there is a gap between it and everything else, and it does not stand on the ground. The message says how wide the gap is at its narrowest. Sink the piece a little into what it is fixed to, or set it there by a ray (`land`, `nearest`, a place on a `ground`) instead of a guessed height. Pieces that only stand on the ground side by side are not named.
 
+## W446 one sees through a slit between two parts
+
+From the front, the side or above, a narrow slit between two parts (under 3 mm wide, and at least five times as long) shows what is behind the whole thing. Real panels have something behind their gaps: a frame, a lip, a dark inside. Put a part behind it, or let one part reach under the other. Slits that are meant, as in a vent: `m.see_through("NAME")`. Not found: slits that run out into the open at an end, that show only from an angle, or that are narrower than about a 1600th of a large thing. Not looked for with `--only`.
+
 ## W510 VRAM guard fell back to lavapipe
 
 The NVIDIA GPU had too little free memory; the CPU renderer was used.

@@ -1,22 +1,29 @@
-"""What is wrong with a shape and hard to see in a picture: holes, faces that are inside out, two faces in the same place, pieces in the air."""
+"""What is wrong with a shape and hard to see in a picture: holes, faces that are inside out, two faces in the same place, pieces in the air, slits between parts that one sees through."""
 
 from __future__ import annotations
 
+import hashlib
+import json
+import time
+import zipfile
+import zlib
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
 from patina.shape import lines as L
+from patina.shape import raster
 from patina.shape.ground import _closest
 from patina.shape.net import Part, area_of, dot, unit, welded
-from patina.shape.raster import seen
+from patina.shape.raster import covered, seen, SIDES
 
 LOOKS = [(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-0.5, 0.35, 1) if (x, y) != (0, 0) or z == 1]
 
 
 @dataclass
 class Finding:
-    kind: str                                            # behind, below, twice, turned, heavy, loose
+    kind: str                                            # behind, below, twice, turned, heavy, loose, gap
     what: str
     hint: str
     at: list = field(default_factory=list)               # places, the worst first
@@ -114,6 +121,107 @@ def findings(parts: list[tuple[str, Part]], single=(), res: int = 300, near: flo
         i = order[0]
         out.append(Finding("heavy", f"{names[i]} has {count[i]:,} of the {count.sum():,} triangles", "a larger step or detail(), fewer copies, or lighter(part) for this one"))
     return out
+
+
+# ------------------------------------------------------------------ slits between parts
+
+WIDEST, LONGER, EVEN = 0.003, 5.0, 1.5                   # a gap between panels is narrower than this (metres), this many times as long, and nowhere this much wider than on average; the rest is a hose, a handle, a wheel
+FINEST, MOST = 0.0005, 1600                              # metres of a pixel, and pixels across a large thing
+
+
+def gaps(parts: list[tuple[str, Part]], meant=()) -> list[Finding]:
+    """Narrow slits between two parts through which one sees what is behind the whole thing, from the front, the side and above (from the other side they are the same).
+    A slit that runs out into the open at its end belongs to the outline and is not named. meant: names of parts whose gaps are as they should be."""
+    from scipy import ndimage
+
+    P, _, T, own = _all(parts)
+    names = [n for n, _ in parts]
+    size = float(np.ptp(P, axis=0).max())
+    ours = lambda n: any(n == o or n.startswith(o + "_") for o in meant)  # noqa: E731
+    found: dict = {}
+    for side in ("front", "left", "top"):
+        res = int(np.clip(size / FINEST, 300, MOST))
+        hit = covered(P, T, SIDES[side], res)
+        slits = []
+        lab, _ = ndimage.label(ndimage.binary_fill_holes(hit) & ~hit, np.ones((3, 3)))
+        for g, box in enumerate(ndimage.find_objects(lab), 1):
+            box = tuple(slice(max(b.start - 3, 0), b.stop + 3) for b in box)
+            hole = np.pad(lab[box] == g, 1)
+            i, j = np.nonzero(hole)
+            if len(i) < 2 * LONGER:
+                continue
+            most = 2 * ndimage.distance_transform_edt(hole).max() - 1
+            x = np.stack([i, j], 1) - [i.mean(), j.mean()]
+            long = float(np.ptp(x @ np.linalg.svd(x, full_matrices=False)[2][0])) + 1
+            wide = len(i) / long
+            if long >= LONGER * wide and most <= EVEN * wide + 1:
+                i, j = np.nonzero(ndimage.binary_dilation(hole, iterations=2)[1:-1, 1:-1] & hit[box])
+                slits.append((long, wide, most, i + box[0].start, j + box[1].start))
+        if not slits:
+            continue
+        rim = np.zeros(hit.shape, bool)
+        for *_, i, j in slits:
+            rim[i, j] = True
+        s = seen(P, T, SIDES[side], res, at=rim)
+        for long, wide, most, i, j in slits:
+            if max(most, wide) * s.pixel > max(WIDEST, 1.5 * s.pixel):
+                continue
+            who = own[s.tri[i, j]]
+            near = sorted({names[k] for k in who}, key=lambda n: -sum(int((who == k).sum()) for k in np.unique(who) if names[k] == n))
+            if len(near) > 1 and not any(ours(n) for n in near):
+                found.setdefault(tuple(sorted(near[:2])), []).append((long * s.pixel, wide * s.pixel, side, s.at(i, j).mean(0), near))
+    out = []
+    for l in sorted(found.values(), key=lambda l: -max(x[0] for x in l)):  # noqa: E741
+        long, wide, side, at, near = max(l, key=lambda x: x[0])
+        more = f"; {len(l) - 1} more between them" if len(l) > 1 else ""
+        out.append(Finding("gap", f"{near[0]} and {near[1]}: one sees right through a slit between them near {_where(at)}, {_long(long)} long and {_long(wide)} wide, looking from the {side}{more}",
+                           f'put something behind it, or let one part reach under the other; if it is meant to be open: m.see_through("{near[0]}")', [at]))
+    return out
+
+
+def everything(parts: list[tuple[str, Part]], single=(), clear=(), meant=(), whole: bool = True, keep: bool = True) -> list[Finding]:
+    """All checks. Kept on disk for a shape that is the same as before. whole: all parts are there; else gaps say nothing. keep=False: work it out anew."""
+    if keep:
+        return [Finding(*x) for x in _remembered(_everything, parts, sorted(single), sorted(clear), sorted(meant), whole)]
+    return [Finding(*x) for x in _everything(parts, single, clear, meant, whole)]
+
+
+def _remembered(fn, *args) -> list[tuple[str, ...]]:
+    """What fn says about parts, kept on disk beside them. (Not in kept.py: every step that is on disk is made anew when that file changes.)"""
+    from patina.model import build as B
+    from patina.shape import kept as K
+
+    h = hashlib.sha256(K._sources() + fn.__name__.encode() + repr(L.tolerance()).encode())
+    for f in (__file__, raster.__file__):
+        h.update(Path(f).read_bytes())
+    if not K._fed(h, args, {}):
+        return fn(*args)
+    file = B._folder().with_name("shape") / f"{fn.__name__.strip('_')}-{h.hexdigest()[:32]}.npz"
+    try:
+        with np.load(file, allow_pickle=False) as z:
+            out = [tuple(x) for x in json.loads(str(z["rows"]))]
+        file.touch()
+        K.RUNS["kept"] += 1
+        return out
+    except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile, zlib.error):
+        pass
+    t = time.perf_counter()
+    out = fn(*args)
+    K.RUNS["made"] += 1
+    if time.perf_counter() - t > K.SLOW:
+        B._store(file, {"rows": np.array(json.dumps(out))})
+    return out
+
+
+def _everything(parts, single, clear, meant, whole) -> list[tuple[str, str, str]]:
+    found = findings(parts, single) + loose(parts, clear)
+    if whole:
+        found += gaps(parts, meant)
+    if clear:                                            # glass hides nothing: once more without it
+        bare = [(name, Part([n for n in p.nets if n.stuff not in clear])) for name, p in parts]
+        known = {f.what.partition(":")[0] for f in found if f.kind == "behind"}
+        found += [f for f in findings([x for x in bare if x[1].nets], single) if f.kind == "behind" and f.what.partition(":")[0] not in known]
+    return [(f.kind, f.what, f.hint) for f in found]
 
 
 # ------------------------------------------------------------------ pieces in the air
@@ -287,4 +395,4 @@ def open_borders(part: Part) -> float:
     return float(np.linalg.norm(X[a[lone]] - X[b[lone]], axis=1).sum())
 
 
-__all__ = ["Finding", "findings", "loose", "open_borders"]
+__all__ = ["Finding", "everything", "findings", "gaps", "loose", "open_borders"]

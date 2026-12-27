@@ -8,7 +8,7 @@ patina shape                          # all tools, one line each
 patina shape press                    # one tool in full: what every setting means
 patina shape --new thing.py           # a small wall lamp to start from
 patina sheet thing.py                 # pictures: corner, far corner, two close-ups. Do this after every change, and open the picture
-patina check thing.py                 # what pictures hide: holes, faces that are inside out or flicker, pieces that hang in the air
+patina check thing.py                 # what pictures hide: holes, faces that are inside out or flicker, pieces that hang in the air, slits one sees through
 patina mesh thing.py                  # triangles, place and building time of every part
 patina export thing.py -o out/thing   # glTF in metres and an RTX Remix USD for Fallout 4 (70 units per metre); other games: --profile remix:metres
 ```
@@ -22,7 +22,7 @@ Worked example, read it next to this page: `examples/shapes/toaster.py` (a smoot
 3. **Sheets are smooth, things are crisp.** A body panel is one smooth skin from few sketch points; do not add points to force it. Lamps, handles, bolts, pipes are built on their own and set on.
 4. **No large face without a line.** Real things have seams, folds, ribs, welts, trims, vents, plates, screws. An empty face as large as a hand looks like a toy.
 5. **Every edge is round**, if only by half a millimetre: that is what catches the light. Blades and lips end blunt, not as a knife.
-6. **Openings are real**: cut out, with an inside. Gaps between panels are real gaps. Nothing is painted on.
+6. **Openings are real**: cut out, with an inside. Gaps between panels are real gaps, **with something behind them**: a frame, a lip, a dark inside; else one sees daylight through the thing. Nothing is painted on.
 7. **Everything is fixed to something**: feet, brackets, screws, cable glands. Set parts a millimetre or two into the surface, never exactly on it.
 8. **Look, do not believe.** After every change open the picture, whole and close up. Say what is wrong before you say what is good, fix the worst thing, look again.
 
@@ -129,6 +129,7 @@ old = m.original(read("old.glb", scale=0.01, up="z", turn=90))         # lies be
 |---|---|---|
 | pink, black or missing faces | inside out | `flip=True` in `rows`, or `part.flip()`; an open `turned` looks to the right of the way its profile is drawn |
 | one looks into a hollow body | an opening without an inside (W440) | `dark_room`, `thick`, a back wall |
+| daylight between two parts | nothing lies behind the gap (W446) | a strip or frame behind it, or let one part reach under the other; a vent is meant to be open: `m.see_through("vent")` |
 | shimmering spots | two faces in the same place (W441) | move one by a millimetre, or sink it in |
 | stripes with waves | sketch places off the calm curve, or too many | fewer places, from `ring` or a formula; `loose=0.001` lets the sheet pass them more freely. Small teeth in the stripes on a polished show piece: `sheet(.., turn=8)` |
 | a frame or plate is crumpled at its border | it was laid over the foot of a step or a rib | a little smaller: keep 4 mm away from the step |

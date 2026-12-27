@@ -194,10 +194,11 @@ def export_model(model: Model, ir: dict, name: str, out_dir, *, size: int | None
     if "glb" in st["format"]:
         p = out / f"{name}.glb"
         files.append(ExportedFile(p, _write_glb(p, name, model, pictures, source), "glb", None))
+    parts = [{"name": n, "mesh": i, "material": own, "first_triangle": int(a), "triangles": int(b - a)} for i, (own, m) in enumerate(zip(prims, model.meshes)) for n, a, b in m.parts]
     s = {**st, "size": size, "name": name, "mesh_hash": st["replaces"] or placeholder, "placeholder_hash": placeholder, "units_per_metre": prof.units_per_metre, "up_axis": prof.up_axis,
          "triangles": model.triangles, "materials": prims, "kind": "model"}
     times = {"total_ms": round((time.perf_counter() - t0) * 1000, 1)}
-    files.append(_write_text(out / "export.json", json.dumps({"patina_model_export": 1, "settings": s, "timings": times, "warnings": warnings, "model": model.summary(),
+    files.append(_write_text(out / "export.json", json.dumps({"patina_model_export": 1, "settings": s, "timings": times, "warnings": warnings, "model": model.summary(), "parts": parts,
                                                               "files": [{"path": str(f.path.relative_to(out)), "bytes": f.bytes, "kind": f.kind, "channel": f.channel} for f in files]},
                                                              indent=2, default=str) + "\n", "json"))
     return AssetExportResult(files, warnings, times, s)

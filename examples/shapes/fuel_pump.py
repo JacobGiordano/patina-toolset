@@ -148,7 +148,7 @@ def hose(m, body):
     """The nozzle in its holster on the left side, and the hose that hangs from the shoulder in a loop."""
     side = ground(body, look=(1, 0, 0), at=(0, 0, 0.72))
     seat = side.place(0.02, 0.0)
-    plate_ = plate(rect(0.11, 0.24, 0.02), 0.006, 0.002)
+    plate_ = plate(rect(0.11, 0.24, 0.02), 0.016, 0.002).move(z=-0.010)                      # flat on a bulging wall: it reaches in, else one sees through behind it
     cup = sweep(rect(0.055, 0.004, 0.0015), curve([(0, 0.055, 0.004), (0, 0.030, 0.040), (0, -0.020, 0.058), (0, -0.065, 0.050), (0, -0.085, 0.004)], n=24), up=(0, 0, 1))
     screws = [bolt(0.010, turn=20 * i).move(x, y, 0.006) for i, (x, y) in enumerate(((-.042, -.105), (.042, -.105), (-.042, .105), (.042, .105)))]
     m.add("holster", ((plate_ + cup).of("cast") + join(screws)).on(seat))

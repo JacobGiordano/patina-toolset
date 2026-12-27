@@ -49,6 +49,7 @@ class Model:
     originals: list = field(default_factory=list)
     asked: list[str] = field(default_factory=list)       # every name that was added, also when only some are built
     seconds: float = 0.0
+    open: list[str] = field(default_factory=list)        # see_through(): parts whose gaps are meant
     aged: Wear | None = None                             # wear(): for every stuff that says nothing about it itself
 
     def stuff(self, name: str, colour=None, rough: float = 0.5, metal: float = 0.0, coat: float = 0.0, clear: float = 0.0, glow: float = 0.0, picture=None, size=1.0, two_sided: bool = False,
@@ -63,6 +64,14 @@ class Model:
         for k in ("worn", "dirt", "dust", "rust"):
             if not 0 <= getattr(self.aged, k) <= 1:
                 raise ShapeError(f"wear: {k}={getattr(self.aged, k)}, from 0 to 1")
+
+    def see_through(self, *names: str) -> None:
+        """Says that one may look through the narrow gaps at these parts (vents, slats, a loose lid), so that `patina check` does not name them (W446). A name also stands for
+        all that begin with it: `lamp` for `lamp_rim`. After the parts were added."""
+        for n in names:
+            if not any(x == n or x.startswith(n + "_") for x in self.asked):
+                raise ShapeError(f'see_through("{n}"): no part is called that; parts so far: ' + ", ".join(self.asked))
+        self.open += names
 
     stuff.__doc__ = "Adds a material to this model; one of the ready materials with the same name is replaced. " + stuff_doc.split(". ", 1)[1]
 
