@@ -449,6 +449,8 @@ def cmd_check(a) -> int:
         from patina.mesh.cli_mesh import cmd_check_asset
 
         return cmd_check_asset(a)
+    if a.file.endswith((".usda", ".usd", ".usdc")) or Path(a.file).is_dir():
+        return _check_usd(a)
     ok, diags, h, n_nodes = check_recipe(a.file)
     if not ok:
         if a.json:
@@ -464,6 +466,38 @@ def cmd_check(a) -> int:
             print(format_text(diags))
         print(f"ok: {a.file} ({n_nodes} nodes, ir {h[:12]})")
     return EXIT_OK
+
+
+def _check_usd(a) -> int:
+    """a USD file or a folder of them, also one Patina did not write: material names that Remix takes for each other"""
+    from patina.export.usd import material_prim, names_read_as_ids
+
+    p = Path(a.file)
+    if not p.exists():
+        raise RecipeErrors([Diagnostic("E100", f"no such file: {p}", None)])
+    files = sorted(q for q in p.rglob("*.usd*") if q.suffix in (".usda", ".usd", ".usdc")) if p.is_dir() else [p]
+    diags, binary = [], []
+    for f in files:
+        raw = f.read_bytes()
+        if raw.startswith(b"PXR-USDC"):
+            binary.append(f)
+            continue
+        for line, name, number in names_read_as_ids(raw.decode("utf-8", "replace")):
+            diags.append(Diagnostic("E620", f"{name}: Remix reads the letters after mat_ as the number {number} and shows the same material for every name that begins that way",
+                                    f"call it {material_prim(name[4:])} and change it wherever it is used (material:binding, references)", str(f), (line, 1, line, 1)))
+    for f in binary:
+        print(f"not checked, it is a binary file: {f} (save it as .usda to have it checked)", file=sys.stderr)
+    read = len(files) - len(binary)
+    if a.json:
+        print(dumps_json(diags))
+    elif diags:
+        print(format_text(diags))
+        print(f"{p}: {summary(diags)}")
+    elif read:
+        print(f"ok: {p} ({read} USD file{'s' if read != 1 else ''}, no material name that Remix misreads)")
+    if not diags and not read:
+        raise RecipeErrors([Diagnostic("E100", f"{p}: no USD text to check", "give a .usda file or a folder with some")])
+    return EXIT_RECIPE if diags else EXIT_OK
 
 
 def cmd_compile(a) -> int:
@@ -2010,7 +2044,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("topic", nargs="?", help="; ".join(f"{k}: {v}" for k, v in GUIDE_TOPICS.items()))
     c.set_defaults(fn=cmd_guide)
 
-    c = sub.add_parser("check", help="validate a recipe and print diagnostics")
+    c = sub.add_parser("check", help="validate a recipe and print diagnostics; a .usda file or a folder of them: material names that RTX Remix would mix up")
     c.add_argument("file")
     c.add_argument("--json", action="store_true", help="structured output (internals 8.2)")
     c.set_defaults(fn=cmd_check)

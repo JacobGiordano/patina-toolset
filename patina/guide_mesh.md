@@ -25,6 +25,7 @@ either `model([...])` or `mesh([...])`. Another texture for one piece: `model([f
 | 5b | `stats(recipe)` / `stats(recipe, targets=["layer:rust.mask", "grime"], parts=["lid"], materials=["paint"])` (`patina stats FILE.asset --parts lid`) | numbers only, no image: channel ranges, layer covers / visible, seams; tune a mask's coverage here before the next sheet |
 | 6 | `render_asset(recipe)` (`patina render`) | each channel's range, layer coverage, seam ratios (about 1 seamless, 30+ a 2D noise) |
 | 7 | `export_asset(recipe, out_dir, format="usda+glb")` (`patina export`) | the file list; `replaces` = the captured `mesh_<16 hex>` |
+| 7b | `patina check FOLDER` | only for USD files you write yourself (a room of several exports): Remix reads hex digits after `mat_` as an ID, so `mat_dyno_floor` and `mat_dyno_wall` become one material; begin with a letter after F: `mat_room_dyno_floor` |
 
 - Edit one thing and repeat from the step it affects (geometry: 2-3; material: 5-6). `size=512` is quick; the
   export uses the atlas resolution. `memory:` says the largest size that fits; without `size=`

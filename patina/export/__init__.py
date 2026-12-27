@@ -225,7 +225,7 @@ def export_material_full(recipe, out_dir, size: int = 2048, profile: str = "png"
                                   {"placeholder": use_key}))
         files.append(_write_text(out / "mod.usda", U.mod_usda(rm, use_key), "usda"))
     elif profile == "remix-png":
-        ingest = {"material": f"mat_{name}", "shader": "AperturePBR_Opacity",
+        ingest = {"material": U.material_prim(name), "shader": "AperturePBR_Opacity",
                   "textures": {f.channel: {"file": f"textures/{f.path.name}",
                                            "type": (TOOLKIT_TYPES["normal"][normal] if f.channel == "normal"
                                                     else TOOLKIT_TYPES[f.channel])}

@@ -518,6 +518,10 @@ The output file could not be written, or the input file does not exist. The hint
 
 An export argument is out of range: the size (a power of two from 16 to 8192), the profile (`png`, `remix`, `remix-png`; for assets `remix:fallout4`, `remix:metres`), the key (16 hex digits), the normal convention (`dx`, `gl`, `octa`), or an asset's `replaces` (`mesh_` and 16 hex digits), `format` (`usda`, `glb`, `usda+glb`), `textures` (`dds`) or `subsets` (`none`, `parts`, `materials`).
 
+## E620 material name read as a number
+
+RTX Remix reads the hex digits (0 to 9, A to F) that follow `mat_` in a material's name as its ID. `mat_dyno_floor` and `mat_dyno_siding` are both number D, so one of them shows on everything. Blender and other viewers do not do this. Begin the name with another letter: `mat_room_dyno_floor`. Patina's own exports do it by themselves (`mat_patina_dyno_floor`); `patina check FOLDER` finds such names in USD files written by hand or by another program. `mat_` with exactly 16 digits is right: it replaces that material of the game.
+
 ## W610 displacement above 0.2
 
 `displace_in` (the height range times `relief`) is above 0.2, the upper end of the range the Remix material annotates. The runtime accepts it, but parallax that deep usually shows artefacts. Lower `relief`, or export with clamping.

@@ -790,6 +790,13 @@ CODES: dict[str, tuple[str, str]] = {
         "digits), `format` (`usda`, `glb`, `usda+glb`), `textures` (`dds`) or `subsets` (`none`, `parts`, "
         "`materials`).",
     ),
+    "E620": (
+        "material name read as a number",
+        "RTX Remix reads the hex digits (0 to 9, A to F) that follow `mat_` in a material's name as its ID. `mat_dyno_floor` and `mat_dyno_siding` are both number D, "
+        "so one of them shows on everything. Blender and other viewers do not do this. Begin the name with another letter: `mat_room_dyno_floor`. Patina's own exports "
+        "do it by themselves (`mat_patina_dyno_floor`); `patina check FOLDER` finds such names in USD files written by hand or by another program. "
+        "`mat_` with exactly 16 digits is right: it replaces that material of the game.",
+    ),
     "W610": (
         "displacement above 0.2",
         "`displace_in` (the height range times `relief`) is above 0.2, the upper end of the range the "
