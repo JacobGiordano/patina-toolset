@@ -251,7 +251,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         let key = hash_seed(me, 100u + k);
         if (draw(key, 0u) >= 0.85 * damage) { continue; }
         let big = draw(key, 1u);
-        let r = (0.18 + 0.5 * big + 2.6 * pow(big, 7.0)) * (0.35 + 0.9 * min(damage, 1.6));
+        let r = min((0.18 + 0.5 * big + 2.2 * pow(big, 9.0)) * (0.35 + 0.9 * min(damage, 1.6)), 0.65 * min(hw.x, hw.y));
         // somewhere on the rim; two of the seven are corners
         var m = vec2<f32>(sign(draw(key, 2u) - 0.5), sign(draw(key, 3u) - 0.5));
         if (k >= 2u) { if (draw(key, 4u) * (hw.x + hw.y) < hw.x) { m.x = 2.0 * draw(key, 5u) - 1.0; } else { m.y = 2.0 * draw(key, 5u) - 1.0; } }
@@ -261,7 +261,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         // half a hollow, half a flat break across the corner or the edge
         let flat = dot(ray, -normalize(m * select(vec2<f32>(1.0), vec2<f32>(step(0.999, abs(m.x)), step(0.999, abs(m.y))), k >= 2u) + vec2<f32>(0.5 * (draw(key, 7u) - 0.5), 0.5 * (draw(key, 8u) - 0.5))));
         let far = max(length(ray) - 1.35 * r, mix(length(ray), flat * 1.25, 0.35 + 0.6 * draw(key, 9u)) - r) + 0.28 * min(r, 1.0) * ragged;
-        cut = min(cut, max(0.10 + (0.6 + 0.6 * draw(key, 6u)) * far, -0.35 - 0.9 * draw(key, 10u)));
+        cut = min(cut, max(0.08 + (0.35 + 0.45 * draw(key, 6u)) * far, -0.30 - 0.6 * draw(key, 10u)));
     }
     // frost: the fired skin is off, over a part of the face or all of it
     var blown = 0.0;
@@ -269,9 +269,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         blown = fr_smooth(0.0, 0.06, bn(me, 61u, x, vec2<f32>(8.0, 4.5), 6, 0.58, U) + 1.2 * draw(me, 62u) - 0.62);
         face -= blown * (0.25 + 0.5 * draw(me, 63u) * fr_smooth(0.0, 1.2, side) + 0.28 * rock + 0.07 * grit);
     }
-    var broken = 0.8 * blown;
+    var broken = 0.8 * blown; var lost = 0.0;
     if (cut < 3.0) {
         let floor_ = back + cut + 0.36 * (rock - 0.45) + 0.05 * grit;
+        lost = fr_smooth(0.0, 0.12, face - floor_);
         broken = max(broken, fr_smooth(0.0, 0.05, face - floor_));
         face = min(face, floor_);
     }
@@ -303,6 +304,6 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let shade = (1.0 + 0.10 * cloud + 0.05 * drag + 0.16 * fine + 0.06 * rag + 0.10 * grit * broken) * (1.0 - 0.35 * pit) * (1.0 - 0.40 * fold) * (1.0 + 0.5 * clamp(tear * scab, -0.25, 0.15));
     textureStore(out_dst, p, vec4<f32>(height, side, shade, broken));
     textureStore(out_more, p, vec4<f32>(core, clamp(band, 0.0, 1.0), spots, max(pit, fold)));
-    textureStore(out_grain, p, vec4<f32>(patch_, clamp(speck, 0.0, 1.0), tear * scab, 0.0));
+    textureStore(out_grain, p, vec4<f32>(patch_, clamp(speck, 0.0, 1.0), tear * scab, lost));
     textureStore(out_number, p, vec4<u32>(b.id, 0u, 0u, 0u));
 }

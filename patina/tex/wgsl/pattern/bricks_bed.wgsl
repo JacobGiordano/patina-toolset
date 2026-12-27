@@ -51,8 +51,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let reach = 1.0 - fr_smooth(0.0, 0.30 + 2.6 * params.smear, max(a.g, 0.0) + (0.25 + 1.2 * params.smear) * (mid + 0.5 * lump));
     let skim = over * reach * step(0.001, params.smear);
     bed = mix(bed, max(bed, t.g + 0.10 * skim + 0.8 * sand), skim * step(-0.4, a.g));
-    // the joint ends at the brick, however far that one lies back; what broke off its rim fills with mortar
-    bed -= 3.0 * fr_smooth(0.05, 0.6 + 0.4 * a.a, a.g + 0.15 * mid) * (1.0 - fr_smooth(0.0, 0.4, skim)) * (1.0 - 0.75 * a.a * step(a.g, 0.9));
+    // the joint ends at the brick, however far that one lies back; where a piece was missing when it was laid, the joint fills the gap
+    bed -= 3.0 * fr_smooth(0.05, 0.6 + 0.4 * a.a, a.g + 0.15 * mid) * (1.0 - fr_smooth(0.0, 0.4, skim)) * (1.0 - g.a);
     // where the brick ends and the mortar begins, before holes are dug: a hole in the joint shows mortar, not brick
     let k = 0.7 / U + 0.05;
     let stone = fr_smooth(-k, k, a.r - bed) * (1.0 - fr_smooth(0.35, 0.7, out_));
