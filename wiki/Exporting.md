@@ -92,6 +92,8 @@ If the relief is very deep, Patina warns that Remix may show artefacts. `--clamp
 
 ## Meshes and models
 
+For a mesh, `export.json` also lists which triangles came from which of your parts, for your own tools and for giving single parts another material later.
+
 Detailed meshes and models export as glTF and/or RTX Remix, see [Detailed meshes](Detailed-Meshes.md) and [Models and props](Models-and-Props.md).
 
 All options and details: [docs/export.md](../docs/export.md).

@@ -16,7 +16,7 @@ EXIT_OK, EXIT_RECIPE = 0, 1
 MODES = {"material": "as it is", "clay": "grey; what one sees from behind is pink", "stripes": "mirrors a room of stripes: dents, kinks and waves break them", "wire": "with its triangles",
          "all": "the first view in all four"}
 SIDES = {"front": (0, 6), "back": (180, 6), "left": (90, 6), "right": (-90, 6), "top": (0, 88), "below": (30, -35), "corner": (32, 16), "far_corner": (212, 20)}
-CODES = {"behind": "W440", "below": "W444", "twice": "W441", "turned": "W442", "heavy": "W443", "loose": "W445"}
+CODES = {"behind": "W440", "below": "W444", "twice": "W441", "turned": "W442", "heavy": "W443", "loose": "W445", "gap": "W446"}
 
 
 def _failed(a, e: ShapeFailed) -> int:
@@ -70,20 +70,15 @@ def _slow(file):
     return tell
 
 
-def warnings(m, file: str) -> list[Diagnostic]:
-    from patina.shape.check import findings, loose
-    from patina.shape.net import Part
+def warnings(m, a) -> list[Diagnostic]:
+    from patina.shape.check import everything
 
     single = {n.stuff for x in m.parts for n in x.part.nets if m.look(n.stuff or "grey").two_sided}
     out, told = [], set()
     clear = {n.stuff for x in m.parts for n in x.part.nets if m.look(n.stuff or "grey").clear}
-    found = findings([(x.name, x.part) for x in m.parts], single) + loose([(x.name, x.part) for x in m.parts], clear)
-    if clear:                                            # glass hides nothing: once more without it
-        bare = [(x.name, Part([n for n in x.part.nets if n.stuff not in clear])) for x in m.parts]
-        known = {f.what.partition(":")[0] for f in found if f.kind == "behind"}
-        found += [f for f in findings([x for x in bare if x[1].nets], single) if f.kind == "behind" and f.what.partition(":")[0] not in known]
-    for f in found:
-        out.append(Diagnostic(CODES[f.kind], f.what, None if f.kind in told else f.hint, file))     # the same advice once
+    whole = set(m.asked) <= {x.name for x in m.parts}
+    for f in everything([(x.name, x.part) for x in m.parts], single, clear, m.open, whole, keep=not getattr(a, "no_cache", False)):
+        out.append(Diagnostic(CODES[f.kind], f.what, None if f.kind in told else f.hint, a.file))     # the same advice once
         told.add(f.kind)
     return out
 
@@ -138,7 +133,7 @@ def cmd_check(a) -> int:
                 recipe(x)
         except LookError as e:
             raise ShapeFailed(Diagnostic("E304", str(e), None, a.file)) from None
-        w = warnings(m, a.file)
+        w = warnings(m, a)
     except ShapeFailed as e:
         return _failed(a, e)
     if a.json:
@@ -156,7 +151,7 @@ def cmd_mesh(a) -> int:
         M = _built(m, a, skins=False)
     except ShapeFailed as e:
         return _failed(a, e)
-    w = warnings(m, a.file)
+    w = warnings(m, a)
     if a.o:
         Path(a.o).parent.mkdir(parents=True, exist_ok=True)
         np.savez(a.o, looks=np.array([x.name for x in M.meshes]), **{f"{k}{i}": getattr(x, k) for i, x in enumerate(M.meshes) for k in ("P", "N", "UV", "T", "C", "W")})
@@ -369,7 +364,7 @@ def cmd_sheet(a) -> int:
             f = d / (f"{i + 1}-" + "-".join("".join(c if c.isalnum() else " " for c in what.split(":")[0]).split()[:5]) + ".png")
             Image.fromarray(p).save(f)
             each.append(str(f))
-    w = warnings(m, a.file)
+    w = warnings(m, a)
     if a.json:
         print(json.dumps({**to_json(w), "ok": True, "image": str(out), "each": each, "report": m.build(skins=False).summary(), "text": text[1:]}, indent=2))
         return EXIT_OK
@@ -399,7 +394,7 @@ def cmd_export(a) -> int:
         return _failed(a, e)
     from patina.model.cli_model import exported
 
-    return exported(a, x, warnings(m, a.file))
+    return exported(a, x, warnings(m, a))
 
 
 # ------------------------------------------------------------------ the tools

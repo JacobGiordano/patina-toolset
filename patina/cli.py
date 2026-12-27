@@ -1253,7 +1253,9 @@ def cmd_sheet(a) -> int:
 
         return cmd_sheet_asset(a)
     if a.size is None:
-        a.size = 512
+        a.size = 1024 if a.mode == "relief" else 512
+    if a.mode == "relief":
+        return _relief(a)
     sr, out, rep = make_sheet(a)
     png_ms = rep["timings_ms"]["png"]
     if a.json:
@@ -1263,6 +1265,35 @@ def cmd_sheet(a) -> int:
         print(f"wrote {out} ({sr.image.width} x {sr.image.height}); png {png_ms:.1f} ms")
         for m, vpath in (rep.get("videos") or {}).items():
             print(f"wrote {vpath} ({m} video)")
+    return EXIT_OK
+
+
+def _relief(a) -> int:
+    from patina.preview.relief import picture
+
+    _set_device(a.device)
+    pm, diags, _, _, _ = _preview_of(a.file, a)
+    if pm.kind != "material":
+        raise RecipeErrors([Diagnostic("E213", "--mode relief shows a material", "end the recipe with material(...), or pass --map CHANNEL=NAME", a.file)])
+    if a.against or a.panels or a.video or a.one_to_one:
+        raise RecipeErrors([Diagnostic("E213", "--mode relief does not work with --against, --panels, --one-to-one or --video", "it takes --size and --crop X,Y,W", a.file)])
+    crop = None
+    if a.crop:
+        v = _numbers(a.crop, "--crop")
+        if len(v) not in (3, 4) or any(x != int(x) for x in v) or not (0 <= v[0] < pm.size and 0 <= v[1] < pm.size and 16 <= v[2] <= pm.size) or len(set(v[2:])) > 1:
+            raise RecipeErrors([Diagnostic("E213", f"--crop {a.crop} with --mode relief: a square X,Y,W in texels of the {pm.size} px texture, at least 16 wide", "e.g. --crop 256,256,256", a.file)])
+        crop = tuple(int(x) for x in v[:3])
+    im, text, numbers = picture(pm, crop)
+    p = Path(a.file)
+    out = Path(a.o) if a.o else p.with_name(f"{p.stem}.relief.png")
+    _save(im, out)
+    if a.json:
+        print(json.dumps({"ok": True, "image": str(out), **numbers, "diagnostics": [d.to_json() for d in diags]}, indent=2, ensure_ascii=False))
+    else:
+        if diags:
+            print(format_text(diags))
+        print("\n".join(text))
+        print(f"wrote {out} ({im.width} x {im.height})")
     return EXIT_OK
 
 
@@ -2139,7 +2170,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--json", action="store_true", help="statistics, warnings and timings as JSON")
     c.add_argument("--mode", help="for an .asset: clay (default), wire, normals, uv_checker, parts, textured, "
                                   "uv_layout, ghost, all (one view per mode), material (the atlas material, "
-                                  "lit) or material_normals (its normal map in world space); for a shape: material (default), clay, stripes, wire, all")
+                                  "lit) or material_normals (its normal map in world space); for a shape: material (default), clay, stripes, wire, all; for a .pat recipe: relief (deep relief from a low angle, with its steep places marked)")
     c.add_argument("--texture", help="for an .asset in textured mode: ao (default), edge_convex, edge_concave, or "
                                      "an image file laid on the atlas")
     c.add_argument("--figure", action="store_true", help="for an .asset: stand a 1.8 m figure beside it")

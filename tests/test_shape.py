@@ -380,6 +380,64 @@ def test_check_names_a_loose_piece(tmp_path, capsys):
     assert "W445" in said and "cup: a piece hangs in the air" in said and "4.0 mm from the nearest part, table" in said
 
 
+GAP = """from patina.shape import *
+def build():
+    m = Model()
+    for name, x in [("left", -0.0253), ("right", 0.0253)]:
+        m.add(name, box(0.0494, 0.010, 0.120, round=0).move(x=x))
+    for name, z in [("lower", 0.012), ("upper", 0.096)]:
+        m.add(name, box(0.086, 0.004, 0.012, round=0).move(y=0.005, z=z))
+    %s
+    return m
+"""
+
+
+@pytest.mark.parametrize("more, seen", [
+    ("", True),
+    ("m.see_through('left')", False),                                                              # meant, as in a vent
+    ("m.add('strip', box(.01, .002, .12, round=0).move(y=.006))", False),                          # something lies behind it
+    ("m.add('cable', box(.0012, .002, .12, round=0))", False),                                     # filled
+    ("m.add('pane', box(.01, .002, .12, round=0).move(y=.006), 'glass')", False),
+])
+def test_a_slit_that_one_sees_through(tmp_path, capsys, more, seen):
+    f = tmp_path / "a.py"
+    f.write_text(GAP % (more or "pass"))
+    assert cli.main(["check", str(f)]) == 0
+    said = capsys.readouterr().out
+    assert ("W446" in said) == seen, said
+    if seen:
+        assert "left and right" in said and "looking from the front" in said
+        long, wide = (float(said.split(k)[0].split()[-1]) for k in (" mm long", " mm wide"))
+        assert long == pytest.approx(72, abs=1.5) and wide == pytest.approx(1.2, abs=.4)
+        assert cli.main(["check", str(f), "--json"]) == 0 and '"W446"' in capsys.readouterr().out
+        assert cli.main(["mesh", str(f), "--only", "left,right"]) == 0 and "W446" not in capsys.readouterr().out
+
+
+def test_wide_openings_and_touching_parts_are_no_slits(tmp_path, capsys):
+    from patina.shape.check import gaps
+
+    assert not gaps([("a", box(.05, .01, .1, round=0).move(x=-.025)), ("b", box(.05, .01, .1, round=0).move(x=.025))]), "they touch"
+    bars = [("post", box(.01, .01, .1, round=0).move(x=x)) for x in (-.02, .02)]
+    assert not gaps([*bars, ("rail", box(.05, .01, .01, round=0) + box(.05, .01, .01, round=0).move(z=.09))]), "30 mm wide: a frame"
+    f = tmp_path / "a.py"
+    f.write_text(GAP % "m.see_through('lift')")
+    assert cli.main(["check", str(f)]) == 1 and "no part is called that" in capsys.readouterr().err
+
+
+def test_the_checks_of_the_same_shape_are_remembered(tmp_path, monkeypatch):
+    from patina.shape import check, kept
+
+    monkeypatch.setattr(kept, "SLOW", 0)
+    parts = [("table", box(.4, .3, .02)), ("cup", box(.05, .05, .05).move(z=.024))]
+    a, n = check.everything(parts), RUNS["kept"]
+    assert [f.kind for f in a] == ["loose"]
+    assert [(f.kind, f.what, f.hint) for f in check.everything(parts)] == [(f.kind, f.what, f.hint) for f in a] and RUNS["kept"] == n + 1
+    check.everything(parts, keep=False)
+    assert RUNS["kept"] == n + 1
+    assert not check.everything([parts[0], ("cup", parts[1][1].move(z=-.004))]) and RUNS["kept"] == n + 1, "another place, another answer"
+    assert "p" in check.everything([parts[0], ("p", parts[1][1])])[0].what, "another name too"
+
+
 def test_the_check_looks_through_glass(tmp_path, capsys):
     f = tmp_path / "a.py"
     f.write_text("from patina.shape import *\ndef build():\n    m = Model()\n    b, r = box(.2, .1, .2, round=.004), rect(.12, .1, .01)\n    g = ground(b)\n    b, _ = punch(b, g, r)\n"
@@ -640,6 +698,29 @@ def test_export_and_reading_it_back(thing, tmp_path, capsys):
     a, b = load(thing).whole(), read(glb)
     assert b.triangles == a.triangles and np.allclose(a.lo, b.lo, atol=1e-5) and np.allclose(a.hi, b.hi, atol=1e-5)
     sound(b, closed=False)
+
+
+def test_the_export_says_which_part_a_triangle_is_from(tmp_path):
+    f, out = tmp_path / "a.py", tmp_path / "x"
+    f.write_text("from patina.shape import *\ndef build():\n    m = Model()\n    m.stuff('old', colour='#884422', worn=.5)\n    m.add('one', box(.1, .1, .1), 'steel')\n    m.add('two', box(.1, .1, .1).move(x=.3), 'old')\n"
+                 "    m.add('three', box(.1, .1, .1).move(x=.6), 'steel')\n    m.add('four', box(.1, .1, .1).move(x=.9), 'old')\n    return m\n")
+    assert cli.main(["export", str(f), "-o", str(out), "--format", "usda+glb", "--size", "64"]) == 0
+    raw = (out / "a.glb").read_bytes()
+    n = int.from_bytes(raw[12:16], "little")
+    j, data, rows = json.loads(raw[20:20 + n]), raw[28 + n:], json.loads((out / "export.json").read_text())["parts"]
+
+    def numbers(i, kind, wide):
+        a = j["accessors"][i]
+        return np.frombuffer(data, kind, a["count"] * wide, j["bufferViews"][a["bufferView"]]["byteOffset"])
+
+    seen = {}
+    for r in rows:
+        p = j["meshes"][0]["primitives"][r["mesh"]]
+        P, T = numbers(p["attributes"]["POSITION"], "<f4", 3).reshape(-1, 3), numbers(p["indices"], "<u4", 1).reshape(-1, 3)
+        x = P[T[r["first_triangle"]:r["first_triangle"] + r["triangles"]]][..., 0]
+        seen[r["name"]] = (round(float(x.min() + x.max()) / 2, 3), f"a_{j['materials'][p['material']]['name']}" == r["material"])
+    assert seen == {"one": (0, True), "two": (.3, True), "three": (.6, True), "four": (.9, True)}
+    assert sum(r["triangles"] for r in rows) == load(f).triangles
 
 
 def test_a_texture_recipe_as_a_stuff(tmp_path):

@@ -18,6 +18,7 @@ the PNGs you ask for.
 patina sheet FILE [--size 512] [--supersample 1] [--width 1536 | --one-to-one] [-o out.png] [--profile] [--json]
 patina sheet FILE --against OTHER [...]          # A/B
 patina sheet FILE --size 1024 [--panels KEYS] [--crop X,Y,W[,H]]   # chosen panels at 1:1, cropped
+patina sheet FILE --mode relief [--size 1024] [--crop X,Y,W]          # deep relief from a low angle
 patina sheet FILE --map height=NAME --map albedo=NAME ...   # no material(...) yet
 ```
 
@@ -110,7 +111,7 @@ Below the panels, in plain text (the same text is printed to the terminal):
 | W250 | non-metal albedo outside about sRGB 30..240, or bare metal darker than about sRGB 120, on more than 10% of that area; the hint names the layers on top where it happens, with their typical colour (`data.by_layer`) |
 | W252 | one roughness everywhere and no relief finer than 1/32 of the tile: it looks like plastic (from 256 px up) |
 | W260 | a node snapped an angle to the nearest direction that tiles (reported by the node itself) |
-| W280 | more than 2% of the surface slopes over about 73 degrees in the normal map |
+| W280 | more than 2% of the surface slopes over about 73 degrees in the normal map; `--mode relief` shows where |
 | W281 | normal vectors not unit length (a patina bug) |
 | E501 | NaN or infinity in a node output or a material channel |
 
@@ -142,6 +143,14 @@ The readout lists, per channel, the mean and largest difference and the share of
 by more than 1/255 (0.5 degrees for normals), then for A and for B the layer coverage line and the
 warnings (or "no warnings"). JSON: `deltas`, `layers_a`, `layers_b`, `diagnostics_a`, `diagnostics_b`.
 Both sides are evaluated at the same `--size`. Two field recipes are compared field against field.
+
+### Deep relief: `--mode relief`
+
+A normal map does not show what a displaced surface does: high parts hide what lies behind them, and on steep sides the texture is stretched. `patina sheet FILE --mode relief` writes `FILE.relief.png`, six pictures of
+the same place: from 30 degrees above the surface with its true depth, the same in grey (the relief alone), and with everything steeper than 60 degrees in orange; below them the colour without light, the height, and
+the grey relief from above in the same light. So one sees whether something is not carved, or carved and only lost in the colour. Light and shadow are found by rays through the height field.
+Where it is orange, the texture is stretched to twice its length and more: lean the sides, lower `relief=`, or keep their colour free of fine grain. `--crop X,Y,W` shows a square of the texture; the text says how
+deep the relief is in millimetres (with `tile_size=`) and how much of the tile is steep.
 
 ## `patina video`: spinning sphere and moving-light plane
 

@@ -13,7 +13,7 @@ patina shape                    # every tool, one line each
 patina shape press              # one tool in full
 patina shape --new lamp.py      # writes a small wall lamp to start from
 patina sheet lamp.py            # pictures: from two corners and close up
-patina check lamp.py            # what pictures hide: holes, inside-out faces, pieces in the air
+patina check lamp.py            # what pictures hide: holes, inside-out faces, pieces in the air, slits one sees through
 patina mesh lamp.py             # triangles and size of each part
 ```
 
@@ -39,7 +39,7 @@ Lengths are metres, z is up, and the front of the model looks towards -y. Things
 Work from large to small. It keeps mistakes cheap.
 
 1. **Form.** Get the proportions and outline right first, in plain grey (`patina sheet lamp.py --mode clay`). Know what the thing is made of and how large it really is.
-2. **Lines and openings.** Real things have seams, ribs, vents and gaps. `press` pushes a line into the surface, `seam` cuts a real gap, `punch` cuts an opening. Give every opening an inside.
+2. **Lines and openings.** Real things have seams, ribs, vents and gaps. `press` pushes a line into the surface, `seam` cuts a real gap, `punch` cuts an opening. Give every opening an inside, and every gap between panels something behind it.
 3. **Parts.** Then put things on it, largest first: handles, lamps, dials, then screws and cables. There are ready ones: `bolt`, `grille`, `knob`, `lamp`, `gauge`, `wheel` and many more.
 4. **Materials.** Plain colours until the form is right, then textures. A texture recipe works too: `m.stuff("shell", picture="paint.pat", size=0.5)`.
 
